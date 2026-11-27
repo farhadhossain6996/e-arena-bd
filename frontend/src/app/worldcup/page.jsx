@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Trophy,
@@ -14,6 +14,8 @@ import {
   X,
   Copy,
   Check,
+  GitBranch,
+  RotateCcw,
 } from "lucide-react";
 
 const ENTRY_FEES = [50, 100, 200, 300];
@@ -65,12 +67,70 @@ const TOURNAMENTS = [
       "Gazipur FC",
       "Mirpur Wolves",
     ],
-    stages: ["Knockout Rounds", "Final Standings", "Top 5 Payouts"],
+    stages: ["Round of 16", "Quarterfinals", "Semifinals", "Final"],
     payoutShares: [0.325, 0.2, 0.125, 0.075, 0.05],
     rankLabels: ["1st Place", "2nd Place", "3rd Place", "4th Place", "5th Place"],
     joined: false,
   },
 ];
+
+function buildBracketRounds(participants, joinedPlayers, picksMap) {
+  const rounds = [];
+  let currentEntrants = Array.from({ length: participants }, (_, idx) =>
+    joinedPlayers[idx] ? joinedPlayers[idx] : null
+  );
+
+  let roundNum = 1;
+  while (currentEntrants.length >= 2) {
+    const matches = [];
+    const nextEntrants = [];
+
+    for (let i = 0; i < currentEntrants.length; i += 2) {
+      const p1 = currentEntrants[i] || null;
+      const p2 = currentEntrants[i + 1] || null;
+      const matchId = `r${roundNum}-m${i / 2 + 1}`;
+      const picked = picksMap[matchId];
+      const winner =
+        picked && (picked === p1 || picked === p2) ? picked : null;
+
+      matches.push({
+        id: matchId,
+        label:
+          currentEntrants.length === 2
+            ? "Final"
+            : currentEntrants.length === 4
+              ? `Semifinal ${i / 2 + 1}`
+              : currentEntrants.length === 8
+                ? `Quarterfinal ${i / 2 + 1}`
+                : `Match ${i / 2 + 1}`,
+        p1,
+        p2,
+        winner,
+      });
+
+      nextEntrants.push(winner);
+    }
+
+    rounds.push({
+      roundNumber: roundNum,
+      title:
+        currentEntrants.length === 2
+          ? "Final"
+          : currentEntrants.length === 4
+            ? "Semifinals"
+            : currentEntrants.length === 8
+              ? "Quarterfinals"
+              : `Round of ${currentEntrants.length}`,
+      matches,
+    });
+
+    currentEntrants = nextEntrants;
+    roundNum += 1;
+  }
+
+  const champion = currentEntrants[0] || null;
+  return { rounds, champion };
+}
 
 export default function WorldCupPage() {
   const [selectedFee, setSelectedFee] = useState(50);
@@ -78,8 +138,66 @@ export default function WorldCupPage() {
   const [activeModal, setActiveModal] = useState(null);
   const [joinedSuccess, setJoinedSuccess] = useState(null);
   const [bracketModal, setBracketModal] = useState(null);
+  const [modalTab, setModalTab] = useState("slots");
+  const [bracketPicksByTournament, setBracketPicksByTournament] = useState({});
   const [playerTag, setPlayerTag] = useState("Player_A");
   const [copiedCode, setCopiedCode] = useState(false);
+
+  const liveBracketTournament = useMemo(() => {
+    if (!bracketModal) return null;
+    return (
+      tournaments.find((item) => item.id === bracketModal.id) || bracketModal
+    );
+  }, [bracketModal, tournaments]);
+
+  const activePicks = useMemo(() => {
+    if (!liveBracketTournament) return {};
+    return bracketPicksByTournament[liveBracketTournament.id] || {};
+  }, [bracketPicksByTournament, liveBracketTournament]);
+
+  const bracketTree = useMemo(() => {
+    if (!liveBracketTournament) return { rounds: [], champion: null };
+    return buildBracketRounds(
+      liveBracketTournament.participants,
+      liveBracketTournament.joinedPlayers,
+      activePicks
+    );
+  }, [liveBracketTournament, activePicks]);
+
+  useEffect(() => {
+    if (liveBracketTournament && liveBracketTournament.joinedPlayers.length === liveBracketTournament.participants) {
+      setModalTab("bracket");
+    }
+  }, [liveBracketTournament]);
+
+  const openBracketPreview = (tournament, initialTab = "slots") => {
+    setModalTab(initialTab);
+    setBracketModal(tournament);
+  };
+
+  const handleSelectWinner = (matchId, winnerName) => {
+    if (!liveBracketTournament || !winnerName) return;
+    setBracketPicksByTournament((prev) => {
+      const current = { ...(prev[liveBracketTournament.id] || {}) };
+      if (current[matchId] === winnerName) {
+        delete current[matchId];
+      } else {
+        current[matchId] = winnerName;
+      }
+      return {
+        ...prev,
+        [liveBracketTournament.id]: current,
+      };
+    });
+  };
+
+  const handleResetPicks = () => {
+    if (!liveBracketTournament) return;
+    setBracketPicksByTournament((prev) => ({
+      ...prev,
+      [liveBracketTournament.id]: {},
+    }));
+  };
 
   const openJoinModal = (tournament) => {
     setJoinedSuccess(null);
@@ -156,7 +274,8 @@ export default function WorldCupPage() {
             </h1>
 
             <p className="mt-1.5 text-xs sm:text-sm text-zinc-400 max-w-2xl">
-              1. Pick entry fee · 2. Join a bracket · 3. Enter Match Room &amp; win rewards
+              1. Pick entry fee · 2. Join a bracket · 3. Win rounds to reach
+              the Final &amp; claim rewards
             </p>
           </div>
 
@@ -238,7 +357,7 @@ export default function WorldCupPage() {
                   {t.subtitle}
                 </p>
 
-                {/* Bracket Rounds + Quick Preview Trigger */}
+                {/* Bracket Rounds + Quick Preview Triggers */}
                 <div className="mt-4 flex flex-wrap items-center gap-1.5">
                   {t.stages.map((stage) => (
                     <span
@@ -248,13 +367,24 @@ export default function WorldCupPage() {
                       {stage}
                     </span>
                   ))}
+                </div>
+
+                <div className="mt-2.5 flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => setBracketModal(t)}
-                    className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-400 hover:bg-emerald-500/20 transition"
+                    onClick={() => openBracketPreview(t, "slots")}
+                    className="inline-flex items-center gap-1 rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-[11px] font-semibold text-zinc-300 hover:border-emerald-500/35 hover:text-emerald-400 transition"
                   >
                     <Eye className="h-3 w-3" />
                     <span>View Slots</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openBracketPreview(t, "bracket")}
+                    className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-400 hover:bg-emerald-500/20 transition"
+                  >
+                    <GitBranch className="h-3 w-3" />
+                    <span>Knockout Bracket</span>
                   </button>
                 </div>
 
@@ -342,54 +472,175 @@ export default function WorldCupPage() {
         })}
       </div>
 
-      {/* Live Slots & Matchups Preview Modal */}
-      {bracketModal && (
+      {/* Live Slots & Knockout Bracket Modal */}
+      {liveBracketTournament && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm px-4">
-          <div className="w-full max-w-lg rounded-2xl border border-zinc-800 bg-zinc-900 p-6 max-h-[85vh] overflow-y-auto">
+          <div className="w-full max-w-4xl rounded-2xl border border-zinc-800 bg-zinc-900 p-6 max-h-[88vh] overflow-y-auto">
             <div className="flex items-start justify-between gap-3 mb-4">
               <div>
                 <h3 className="text-lg font-bold text-white">
-                  {bracketModal.title} — Live Slots
+                  {liveBracketTournament.title} —{" "}
+                  {liveBracketTournament.joinedPlayers.length}/
+                  {liveBracketTournament.participants} Joined
                 </h3>
                 <p className="text-xs text-zinc-400 mt-0.5">
-                  {bracketModal.subtitle}
+                  {liveBracketTournament.subtitle}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setBracketModal(null)}
-                aria-label="Close slots modal"
+                aria-label="Close slots and bracket modal"
                 className="rounded-lg border border-zinc-800 bg-zinc-950 p-1.5 text-zinc-400 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
-              {Array.from({ length: bracketModal.participants }).map((_, i) => {
-                const name = bracketModal.joinedPlayers[i];
-                const isYou = name === (playerTag.trim() || "Player_A");
-                return (
-                  <div
-                    key={i}
-                    className={`flex items-center justify-between rounded-xl border px-3 py-2.5 text-xs ${
-                      name
-                        ? isYou
-                          ? "border-emerald-500/45 bg-emerald-950/50 text-emerald-300 font-bold"
-                          : "border-zinc-800 bg-zinc-950 text-zinc-200"
-                        : "border-dashed border-zinc-800 bg-zinc-950/40 text-zinc-500"
-                    }`}
-                  >
-                    <span className="truncate">
-                      #{i + 1} · {name || "Open Slot"}
-                    </span>
-                    <span className="text-[10px] uppercase tracking-wider">
-                      {name ? (isYou ? "You" : "Locked") : "Free"}
-                    </span>
-                  </div>
-                );
-              })}
+            {/* Tabs: Slots vs Knockout Bracket */}
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-5 border-b border-zinc-800 pb-3">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setModalTab("slots")}
+                  className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+                    modalTab === "slots"
+                      ? "bg-emerald-500 text-zinc-950"
+                      : "border border-zinc-800 bg-zinc-950 text-zinc-300 hover:text-white"
+                  }`}
+                >
+                  Slots ({liveBracketTournament.joinedPlayers.length}/
+                  {liveBracketTournament.participants})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModalTab("bracket")}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+                    modalTab === "bracket"
+                      ? "bg-emerald-500 text-zinc-950"
+                      : "border border-zinc-800 bg-zinc-950 text-zinc-300 hover:text-white"
+                  }`}
+                >
+                  <GitBranch className="h-3.5 w-3.5" />
+                  <span>Knockout Bracket</span>
+                </button>
+              </div>
+
+              {modalTab === "bracket" && (
+                <button
+                  type="button"
+                  onClick={handleResetPicks}
+                  className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-[11px] font-semibold text-zinc-300 hover:border-zinc-700 hover:text-white transition"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  <span>Reset Simulated Winners</span>
+                </button>
+              )}
             </div>
+
+            {modalTab === "slots" ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {Array.from({ length: liveBracketTournament.participants }).map(
+                  (_, i) => {
+                    const name = liveBracketTournament.joinedPlayers[i];
+                    const isYou = name === (playerTag.trim() || "Player_A");
+                    return (
+                      <div
+                        key={i}
+                        className={`flex items-center justify-between rounded-xl border px-3 py-2.5 text-xs ${
+                          name
+                            ? isYou
+                              ? "border-emerald-500/45 bg-emerald-950/50 text-emerald-300 font-bold"
+                              : "border-zinc-800 bg-zinc-950 text-zinc-200"
+                            : "border-dashed border-zinc-800 bg-zinc-950/40 text-zinc-500"
+                        }`}
+                      >
+                        <span className="truncate">
+                          #{i + 1} · {name || "Open Slot"}
+                        </span>
+                        <span className="text-[10px] uppercase tracking-wider">
+                          {name ? (isYou ? "You" : "Locked") : "Free"}
+                        </span>
+                      </div>
+                    );
+                  }
+                )}
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/20 bg-emerald-950/25 px-4 py-2.5 text-xs text-zinc-300">
+                  <span>
+                    Click a player name in any match to preview how the winner
+                    advances to the next round.
+                  </span>
+                  {bracketTree.champion && (
+                    <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500/20 px-2.5 py-1 font-bold text-emerald-300">
+                      <Crown className="h-3.5 w-3.5 text-emerald-400" />
+                      Champion: {bracketTree.champion}
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                  {bracketTree.rounds.map((round) => (
+                    <div
+                      key={round.title}
+                      className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-3 space-y-2.5"
+                    >
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-400 border-b border-zinc-800/80 pb-1.5">
+                        {round.title}
+                      </p>
+
+                      <div className="space-y-2.5">
+                        {round.matches.map((m) => (
+                          <div
+                            key={m.id}
+                            className="rounded-lg border border-zinc-800/90 bg-[#0c0e0d] p-2.5 space-y-1.5"
+                          >
+                            <div className="flex items-center justify-between text-[10px] font-semibold text-zinc-500 uppercase">
+                              <span>{m.label}</span>
+                              {m.winner && (
+                                <span className="text-emerald-400">Won</span>
+                              )}
+                            </div>
+
+                            {[m.p1, m.p2].map((playerName, pIdx) => {
+                              const canPick = Boolean(playerName);
+                              const isWinner =
+                                Boolean(playerName) && m.winner === playerName;
+                              return (
+                                <button
+                                  key={`${m.id}-p${pIdx}`}
+                                  type="button"
+                                  disabled={!canPick}
+                                  onClick={() =>
+                                    handleSelectWinner(m.id, playerName)
+                                  }
+                                  className={`flex w-full items-center justify-between rounded-md border px-2.5 py-1.5 text-left text-xs transition ${
+                                    isWinner
+                                      ? "border-emerald-500/60 bg-emerald-950/60 font-bold text-emerald-300"
+                                      : canPick
+                                        ? "border-zinc-800 bg-zinc-950 text-zinc-200 hover:border-emerald-500/35 hover:text-white"
+                                        : "border-dashed border-zinc-800/70 bg-zinc-950/40 text-zinc-500 cursor-default"
+                                  }`}
+                                >
+                                  <span className="truncate">
+                                    {playerName || "Waiting for slot/winner"}
+                                  </span>
+                                  {isWinner && (
+                                    <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="mt-5 flex justify-end gap-2.5">
               <button
@@ -399,13 +650,13 @@ export default function WorldCupPage() {
               >
                 Close
               </button>
-              {!bracketModal.joined &&
-                bracketModal.joinedPlayers.length <
-                  bracketModal.participants && (
+              {!liveBracketTournament.joined &&
+                liveBracketTournament.joinedPlayers.length <
+                  liveBracketTournament.participants && (
                   <button
                     type="button"
                     onClick={() => {
-                      const target = bracketModal;
+                      const target = liveBracketTournament;
                       setBracketModal(null);
                       openJoinModal(target);
                     }}
