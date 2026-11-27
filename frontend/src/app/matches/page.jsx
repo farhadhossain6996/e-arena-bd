@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -20,13 +20,114 @@ import {
   X,
 } from "lucide-react";
 
-const RULES = [
-  { label: "10 min halves off", Icon: Clock },
-  { label: "Normal condition", Icon: Zap },
-  { label: "No extra time", Icon: Swords },
-  { label: "Screenshot proof", Icon: Camera },
-];
+const COPY = {
+  en: {
+    backToHub: "Back to hub",
+    challengeLobby: "CHALLENGE LOBBY",
+    activeRooms: "Active Match Rooms",
+    matchLobby: "Match Lobby",
+    lobbyDesc:
+      "Play 1v1 duels, Group vs Group battles, or join a World Cup bracket. Funds stay locked in escrow until verified.",
+    wcBrackets: "World Cup Brackets",
+    createChallenge: "Create Challenge",
+    wcTitle: "eFootball™ World Cup Tournaments",
+    wcDesc:
+      "Entry fees from 50–300 Tk · 15% platform fee · Live slot preview & escrow payouts.",
+    openWc: "Open World Cup",
+    searchPlaceholder: "Search player, squad, Tk...",
+    noMatches: "No matching challenges found",
+    noMatchesHint:
+      "Try clearing your search or switch to All to view open lobbies.",
+    resetFilters: "Reset filters",
+    escrowFooter:
+      "All match entry fees are held safely in escrow and released to the verified winner immediately after match completion.",
+    rules: [
+      "10 min halves off",
+      "Normal condition",
+      "No extra time",
+      "Screenshot proof",
+    ],
+    all: "All",
+    groupVsGroup: "Group vs Group",
+    activeSettled: "Active & Settled",
+    selected: "Selected",
+    join: "Join",
+    accept: "Accept",
+    oppFb: "Opponent Facebook",
+    modalTag: "NEW ESCROW MATCH",
+    modalSub:
+      "Set match mode and entry fee. Your fee locks in escrow until settled.",
+    matchMode: "Match Mode",
+    modes: [
+      { id: "1v1-open", label: "1v1 Open" },
+      { id: "1v1-direct", label: "1v1 Direct" },
+      { id: "2v2-group", label: "2v2 Group" },
+    ],
+    yourName: "Your In-Game / Player Name",
+    squadName: "Squad / Group Name",
+    oppName: "Opponent Username",
+    oppFbOptional: "Opponent Facebook Link (Optional)",
+    entryFeeLabel: "Entry Fee per Player",
+    totalPool: "Total Prize Pool",
+    cancel: "Cancel",
+    goToRoom: "Open Match Room",
+    currency: "Tk",
+  },
+  bn: {
+    backToHub: "হাবে ফিরে যান",
+    challengeLobby: "চ্যালেঞ্জ লবি",
+    activeRooms: "চলমান ম্যাচ রুম",
+    matchLobby: "ম্যাচ লবি",
+    lobbyDesc:
+      "১v১ ডুয়েল, গ্রুপ বনাম গ্রুপ ম্যাচ খেলুন অথবা ওয়ার্ল্ড কাপ ব্র্যাকেটে যোগ দিন। রেজাল্ট ভেরিফাই না হওয়া পর্যন্ত টাকা এসক্রোতে সুরক্ষিত থাকে।",
+    wcBrackets: "ওয়ার্ল্ড কাপ ব্র্যাকেট",
+    createChallenge: "চ্যালেঞ্জ তৈরি করুন",
+    wcTitle: "eFootball™ ওয়ার্ল্ড কাপ টুর্নামেন্ট",
+    wcDesc:
+      "এন্ট্রি ফি ৫০–৩০০ টাকা · ১৫% প্ল্যাটফর্ম ফি · লাইভ স্লট প্রিভিউ ও এসক্রো পেআউট।",
+    openWc: "ওয়ার্ল্ড কাপ খুলুন",
+    searchPlaceholder: "প্লেয়ার, স্কোয়াড বা টাকা খুঁজুন...",
+    noMatches: "কোনো চ্যালেঞ্জ পাওয়া যায়নি",
+    noMatchesHint:
+      "সার্চ ক্লিয়ার করুন অথবা সব লবি দেখতে 'সবগুলো' ট্যাবে ক্লিক করুন।",
+    resetFilters: "ফিল্টার রিসেট",
+    escrowFooter:
+      "সব ম্যাচের এন্ট্রি ফি এসক্রোতে নিরাপদে জমা থাকে এবং ম্যাচ শেষে ভেরিফাইড বিজয়ীকে সাথে সাথে প্রদান করা হয়।",
+    rules: [
+      "১০ মিনিট হাফ অফ",
+      "নরমাল কন্ডিশন",
+      "এক্সট্রা টাইম নেই",
+      "স্ক্রিনশট প্রমাণ",
+    ],
+    all: "সবগুলো",
+    groupVsGroup: "গ্রুপ বনাম গ্রুপ",
+    activeSettled: "চলমান ও সম্পন্ন",
+    selected: "সিলেক্টেড",
+    join: "জয়েন",
+    accept: "অ্যাক্সেপ্ট",
+    oppFb: "প্রতিপক্ষের ফেসবুক",
+    modalTag: "নতুন এসক্রো ম্যাচ",
+    modalSub:
+      "ম্যাচ মোড ও এন্ট্রি ফি সেট করুন। ম্যাচ শেষ না হওয়া পর্যন্ত ফি এসক্রোতে লক থাকবে।",
+    matchMode: "ম্যাচ মোড",
+    modes: [
+      { id: "1v1-open", label: "১v১ ওপেন" },
+      { id: "1v1-direct", label: "১v১ ডাইরেক্ট" },
+      { id: "2v2-group", label: "২v২ গ্রুপ" },
+    ],
+    yourName: "আপনার ইন-গেম / প্লেয়ার নাম",
+    squadName: "স্কোয়াড / গ্রুপের নাম",
+    oppName: "প্রতিপক্ষের ইউজারনেম",
+    oppFbOptional: "প্রতিপক্ষের ফেসবুক লিংক (ঐচ্ছিক)",
+    entryFeeLabel: "প্রতি প্লেয়ার এন্ট্রি ফি",
+    totalPool: "মোট প্রাইজ পুল",
+    cancel: "বাতিল",
+    goToRoom: "ম্যাচ রুমে যান",
+    currency: "টাকা",
+  },
+};
 
+const RULE_ICONS = [Clock, Zap, Swords, Camera];
 const ENTRY_FEES = [50, 100, 200, 300];
 
 const INITIAL_CHALLENGES = [
@@ -84,13 +185,13 @@ export default function MatchLobby({
   onCreateChallenge,
   onChallengeAction,
 }) {
+  const [lang, setLang] = useState("en");
   const [lobbyChallenges, setLobbyChallenges] = useState(challenges);
   const [activeTab, setActiveTab] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState({});
   const [bannerNotice, setBannerNotice] = useState(null);
 
-  // Create Challenge Modal State
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [challengeForm, setChallengeForm] = useState({
     modeOption: "1v1-open",
@@ -100,6 +201,43 @@ export default function MatchLobby({
     facebookLink: "",
     entryFee: 50,
   });
+
+  useEffect(() => {
+    const syncLang = () => {
+      try {
+        const saved = window.localStorage.getItem("earena_lang");
+        if (saved === "bn" || saved === "en") {
+          setLang((prev) => (prev !== saved ? saved : prev));
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    };
+
+    syncLang();
+
+    const onCustomLang = (e) => {
+      if (e?.detail === "bn" || e?.detail === "en") {
+        setLang(e.detail);
+      } else {
+        syncLang();
+      }
+    };
+
+    window.addEventListener("earena-lang-change", onCustomLang);
+    window.addEventListener("storage", syncLang);
+    window.addEventListener("focus", syncLang);
+    const interval = window.setInterval(syncLang, 400);
+
+    return () => {
+      window.removeEventListener("earena-lang-change", onCustomLang);
+      window.removeEventListener("storage", syncLang);
+      window.removeEventListener("focus", syncLang);
+      window.clearInterval(interval);
+    };
+  }, []);
+
+  const t = COPY[lang] || COPY.en;
 
   const counts = useMemo(() => {
     const oneVsOne = lobbyChallenges.filter((c) => c.modeType === "1v1").length;
@@ -138,24 +276,22 @@ export default function MatchLobby({
   }, [lobbyChallenges, activeTab, searchQuery]);
 
   const tabs = [
-    { id: "all", label: `All (${counts.all})`, Icon: Sparkles },
+    { id: "all", label: `${t.all} (${counts.all})`, Icon: Sparkles },
     { id: "1v1", label: `1v1 (${counts["1v1"]})`, Icon: Swords },
-    { id: "group", label: `Group vs Group (${counts.group})`, Icon: Users },
+    { id: "group", label: `${t.groupVsGroup} (${counts.group})`, Icon: Users },
     {
       id: "settled",
       label:
         counts.settled > 0
-          ? `Active & Settled (${counts.settled})`
-          : "Active & Settled",
+          ? `${t.activeSettled} (${counts.settled})`
+          : t.activeSettled,
       Icon: CheckCircle2,
     },
   ];
 
   const handleOpenCreateModal = () => {
     setIsCreateOpen(true);
-    if (onCreateChallenge) {
-      onCreateChallenge();
-    }
+    if (onCreateChallenge) onCreateChallenge();
   };
 
   const handleCreateSubmit = (e) => {
@@ -182,19 +318,19 @@ export default function MatchLobby({
       status: isGroup
         ? "Waiting (2v2)"
         : isDirect
-        ? "Challenge Sent"
-        : "Waiting",
+          ? "Challenge Sent"
+          : "Waiting",
       statusTone: isGroup ? "group" : isDirect ? "sent" : "live",
       initials,
       roleLabel: isGroup
         ? `Group: ${displayName} · Host ${host}`
         : isDirect
-        ? `${host} → @${challengeForm.opponentName.trim() || "Opponent"}`
-        : "Host Player",
+          ? `${host} → @${challengeForm.opponentName.trim() || "Opponent"}`
+          : "Host Player",
       playerName: displayName,
       opponentLink: challengeForm.facebookLink.trim() || undefined,
       prizeMeta: `PRIZE POOL (${fee} TK/P)`,
-      prizeAmount: `${totalPool} Tk`,
+      prizeAmount: `${totalPool} ${lang === "bn" ? "টাকা" : "Tk"}`,
       actionLabel: isDirect ? "Accept" : "Join",
       actionType: isDirect ? "accept" : "join",
     };
@@ -204,7 +340,10 @@ export default function MatchLobby({
     setIsCreateOpen(false);
     setBannerNotice({
       id: newChallenge.id,
-      text: `Challenge created! ${fee} Tk locked in escrow (${totalPool} Tk prize pool).`,
+      text:
+        lang === "bn"
+          ? `চ্যালেঞ্জ তৈরি হয়েছে! ${fee} টাকা এসক্রোতে লক করা হয়েছে (${totalPool} টাকা প্রাইজ পুল)।`
+          : `Challenge created! ${fee} Tk locked in escrow (${totalPool} Tk prize pool).`,
     });
   };
 
@@ -215,13 +354,15 @@ export default function MatchLobby({
     setBannerNotice({
       id: item.id,
       text: nextSelected
-        ? `${item.actionLabel === "Accept" ? "Accepted" : "Joined"} challenge with ${item.playerName} (${item.prizeAmount} prize pool).`
-        : `Selection cleared for ${item.playerName}.`,
+        ? lang === "bn"
+          ? `${item.playerName}-এর সাথে চ্যালেঞ্জ যুক্ত হয়েছে (${item.prizeAmount} প্রাইজ পুল)।`
+          : `${item.actionLabel === "Accept" ? "Accepted" : "Joined"} challenge with ${item.playerName} (${item.prizeAmount} prize pool).`
+        : lang === "bn"
+          ? `${item.playerName}-এর সিলেকশন বাতিল করা হয়েছে।`
+          : `Selection cleared for ${item.playerName}.`,
     });
 
-    if (onChallengeAction) {
-      onChallengeAction(item);
-    }
+    if (onChallengeAction) onChallengeAction(item);
   };
 
   const previewMultiplier = challengeForm.modeOption === "2v2-group" ? 4 : 2;
@@ -243,27 +384,29 @@ export default function MatchLobby({
               className="group/back inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-emerald-400 transition"
             >
               <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover/back:-translate-x-0.5" />
-              <span>Back to hub</span>
+              <span>{t.backToHub}</span>
             </Link>
 
             <p className="mt-3 text-[10px] font-bold tracking-widest text-emerald-400 uppercase">
-              CHALLENGE LOBBY
+              {t.challengeLobby}
             </p>
             <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
               eFootball™ Mobile
             </h1>
 
-            {/* Match Rules Pills */}
             <div className="mt-4 flex flex-wrap items-center gap-2">
-              {RULES.map(({ label, Icon }) => (
-                <span
-                  key={label}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800/90 bg-zinc-950/85 px-2.5 py-1 text-[11px] font-medium text-zinc-300 hover:border-emerald-500/30 transition"
-                >
-                  <Icon className="h-3 w-3 text-emerald-400/90" />
-                  <span>{label}</span>
-                </span>
-              ))}
+              {t.rules.map((label, idx) => {
+                const Icon = RULE_ICONS[idx];
+                return (
+                  <span
+                    key={label}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800/90 bg-zinc-950/85 px-2.5 py-1 text-[11px] font-medium text-zinc-300 hover:border-emerald-500/30 transition"
+                  >
+                    <Icon className="h-3 w-3 text-emerald-400/90" />
+                    <span>{label}</span>
+                  </span>
+                );
+              })}
             </div>
           </div>
 
@@ -272,7 +415,7 @@ export default function MatchLobby({
               href="/match-room"
               className="group/rooms inline-flex items-center gap-2 rounded-xl border border-zinc-700/80 bg-zinc-950/90 px-4 py-2.5 text-xs font-semibold text-zinc-100 hover:border-emerald-500/50 hover:bg-emerald-950/40 hover:text-emerald-300 transition-all"
             >
-              <span>Active Match Rooms</span>
+              <span>{t.activeRooms}</span>
               <ArrowRight className="h-3.5 w-3.5 text-emerald-400 transition-transform group-hover/rooms:translate-x-0.5" />
             </Link>
           </div>
@@ -283,12 +426,9 @@ export default function MatchLobby({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-            Match Lobby
+            {t.matchLobby}
           </h2>
-          <p className="mt-1 text-xs sm:text-sm text-zinc-400">
-            Play 1v1 duels, Group vs Group battles, or join a World Cup bracket.
-            Funds stay locked in escrow until verified.
-          </p>
+          <p className="mt-1 text-xs sm:text-sm text-zinc-400">{t.lobbyDesc}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -297,7 +437,7 @@ export default function MatchLobby({
             className="inline-flex items-center gap-2 rounded-lg border border-zinc-800 bg-[#0b0d0c] px-4 py-2.5 text-xs font-semibold text-zinc-200 hover:border-emerald-500/45 hover:bg-[#0c120f] hover:text-emerald-300 transition-all"
           >
             <Crown className="h-3.5 w-3.5 text-emerald-400" />
-            <span>World Cup Brackets</span>
+            <span>{t.wcBrackets}</span>
           </Link>
 
           <button
@@ -306,7 +446,7 @@ export default function MatchLobby({
             className="group/btn inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2.5 text-xs font-bold text-zinc-950 shadow-[0_0_20px_rgba(16,185,129,0.22)] hover:bg-emerald-400 active:scale-[0.99] transition-all"
           >
             <Plus className="h-3.5 w-3.5 stroke-[2.5] transition-transform group-hover/btn:rotate-90" />
-            <span>Create Challenge</span>
+            <span>{t.createChallenge}</span>
           </button>
         </div>
       </div>
@@ -319,17 +459,12 @@ export default function MatchLobby({
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-bold text-white">
-                eFootball™ World Cup Tournaments
-              </span>
+              <span className="text-sm font-bold text-white">{t.wcTitle}</span>
               <span className="rounded-md border border-emerald-500/30 bg-emerald-950/70 px-2 py-0.5 text-[10px] font-bold tracking-wider text-emerald-300 uppercase">
                 4P · 8P · 16-SQUAD
               </span>
             </div>
-            <p className="mt-0.5 text-xs text-zinc-400">
-              Entry fees from 50–300 Tk · Live slot preview &amp;
-              escrow-protected winner payouts.
-            </p>
+            <p className="mt-0.5 text-xs text-zinc-400">{t.wcDesc}</p>
           </div>
         </div>
 
@@ -337,7 +472,7 @@ export default function MatchLobby({
           href="/worldcup"
           className="group/wclink inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-emerald-400 transition"
         >
-          <span>Open World Cup</span>
+          <span>{t.openWc}</span>
           <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover/wclink:translate-x-0.5" />
         </Link>
       </div>
@@ -375,14 +510,13 @@ export default function MatchLobby({
           })}
         </div>
 
-        {/* Search Input */}
         <div className="relative w-full md:w-64">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search player, squad, Tk..."
+            placeholder={t.searchPlaceholder}
             aria-label="Search challenges"
             className="w-full rounded-lg border border-zinc-800/90 bg-[#0b0d0c] py-2 pl-8 pr-8 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-emerald-500/50 focus:outline-none transition"
           />
@@ -401,31 +535,35 @@ export default function MatchLobby({
 
       {/* Interactive Feedback Notice */}
       {bannerNotice && (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-500/35 bg-emerald-950/40 px-4 py-2.5 text-xs text-emerald-200">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/35 bg-emerald-950/40 px-4 py-2.5 text-xs text-emerald-200">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
             <span>{bannerNotice.text}</span>
           </div>
-          <button
-            type="button"
-            onClick={() => setBannerNotice(null)}
-            aria-label="Dismiss notice"
-            className="text-emerald-300/70 hover:text-emerald-200 transition"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
+          <div className="flex items-center gap-3">
+            <Link
+              href="/match-room"
+              className="font-bold text-emerald-300 underline underline-offset-4 hover:text-white"
+            >
+              {t.goToRoom} →
+            </Link>
+            <button
+              type="button"
+              onClick={() => setBannerNotice(null)}
+              aria-label="Dismiss notice"
+              className="text-emerald-300/70 hover:text-emerald-200 transition"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
       )}
 
       {/* Challenge Cards Grid */}
       {filteredChallenges.length === 0 ? (
         <div className="rounded-2xl border border-zinc-800/90 bg-[#0b0d0c] p-8 text-center">
-          <p className="text-sm font-semibold text-zinc-200">
-            No matching challenges found
-          </p>
-          <p className="mt-1 text-xs text-zinc-400">
-            Try clearing your search or switch to All to view open lobbies.
-          </p>
+          <p className="text-sm font-semibold text-zinc-200">{t.noMatches}</p>
+          <p className="mt-1 text-xs text-zinc-400">{t.noMatchesHint}</p>
           <button
             type="button"
             onClick={() => {
@@ -434,7 +572,7 @@ export default function MatchLobby({
             }}
             className="mt-4 inline-flex items-center rounded-lg border border-emerald-500/40 bg-emerald-950/50 px-3.5 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-900/50 transition"
           >
-            Reset filters
+            {t.resetFilters}
           </button>
         </div>
       ) : (
@@ -442,6 +580,11 @@ export default function MatchLobby({
           {filteredChallenges.map((item) => {
             const isSelected = Boolean(selectedIds[item.id]);
             const isAccept = item.actionType === "accept";
+            const actionText = isSelected
+              ? t.selected
+              : item.actionType === "accept"
+                ? t.accept
+                : t.join;
 
             return (
               <article
@@ -453,7 +596,6 @@ export default function MatchLobby({
                 }`}
               >
                 <div>
-                  {/* Top Badges & Status */}
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="rounded-md border border-emerald-500/25 bg-emerald-950/60 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
@@ -475,7 +617,6 @@ export default function MatchLobby({
                     </span>
                   </div>
 
-                  {/* Avatar + Player / Group Info */}
                   <div className="mt-4 flex items-center gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-[#090a09] text-xs font-bold tracking-wider text-zinc-200 group-hover:border-emerald-500/45 group-hover:text-emerald-300 transition-colors">
                       {item.initials}
@@ -490,7 +631,6 @@ export default function MatchLobby({
                     </div>
                   </div>
 
-                  {/* Optional Opponent Facebook Link */}
                   {item.opponentLink && (
                     <a
                       href={item.opponentLink}
@@ -498,13 +638,12 @@ export default function MatchLobby({
                       rel="noreferrer"
                       className="mt-3 inline-flex items-center gap-1 text-[11px] font-medium text-zinc-400 hover:text-emerald-400 transition"
                     >
-                      <span>Opponent Facebook</span>
+                      <span>{t.oppFb}</span>
                       <ExternalLink className="h-3 w-3" />
                     </a>
                   )}
                 </div>
 
-                {/* Bottom Prize Pool & Action Button */}
                 <div className="mt-6 flex items-end justify-between gap-3 border-t border-zinc-800/70 pt-4">
                   <div>
                     <p className="text-[9px] font-semibold tracking-wider text-zinc-400 uppercase">
@@ -522,15 +661,15 @@ export default function MatchLobby({
                       isSelected
                         ? "border-emerald-400 bg-emerald-500 text-zinc-950"
                         : isAccept
-                        ? "border-emerald-500/40 bg-emerald-950/60 text-emerald-300 hover:border-emerald-400 hover:bg-emerald-500 hover:text-zinc-950"
-                        : "border-zinc-700/90 bg-[#0d100e] text-zinc-100 hover:border-emerald-500/50 hover:bg-emerald-500/15 hover:text-emerald-300"
+                          ? "border-emerald-500/40 bg-emerald-950/60 text-emerald-300 hover:border-emerald-400 hover:bg-emerald-500 hover:text-zinc-950"
+                          : "border-zinc-700/90 bg-[#0d100e] text-zinc-100 hover:border-emerald-500/50 hover:bg-emerald-500/15 hover:text-emerald-300"
                     }`}
                   >
                     {item.actionType === "join" && !isSelected && (
                       <Swords className="h-3.5 w-3.5 text-emerald-400 group-hover/act:text-inherit transition-colors" />
                     )}
                     {isSelected && <CheckCircle2 className="h-3.5 w-3.5" />}
-                    <span>{isSelected ? "Selected" : item.actionLabel}</span>
+                    <span>{actionText}</span>
                   </button>
                 </div>
               </article>
@@ -542,10 +681,7 @@ export default function MatchLobby({
       {/* Subtle Escrow Footer Note */}
       <div className="flex items-center gap-2 text-[11px] text-zinc-500 pt-1">
         <ShieldCheck className="h-3.5 w-3.5 text-emerald-400/80 shrink-0" />
-        <span>
-          All match entry fees are held safely in escrow and released to the
-          verified winner immediately after match completion.
-        </span>
+        <span>{t.escrowFooter}</span>
       </div>
 
       {/* Create Challenge Modal */}
@@ -555,15 +691,12 @@ export default function MatchLobby({
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-[10px] font-bold tracking-widest text-emerald-400 uppercase">
-                  NEW ESCROW MATCH
+                  {t.modalTag}
                 </p>
                 <h3 className="mt-0.5 text-lg font-extrabold text-white">
-                  Create Challenge
+                  {t.createChallenge}
                 </h3>
-                <p className="mt-0.5 text-xs text-zinc-400">
-                  Set match mode and entry fee. Your fee locks in escrow until
-                  settled.
-                </p>
+                <p className="mt-0.5 text-xs text-zinc-400">{t.modalSub}</p>
               </div>
               <button
                 type="button"
@@ -576,17 +709,12 @@ export default function MatchLobby({
             </div>
 
             <form onSubmit={handleCreateSubmit} className="mt-4 space-y-4">
-              {/* Match Mode */}
               <div>
                 <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
-                  Match Mode
+                  {t.matchMode}
                 </label>
                 <div className="grid grid-cols-3 gap-2">
-                  {[
-                    { id: "1v1-open", label: "1v1 Open" },
-                    { id: "1v1-direct", label: "1v1 Direct" },
-                    { id: "2v2-group", label: "2v2 Group" },
-                  ].map((opt) => {
+                  {t.modes.map((opt) => {
                     const active = challengeForm.modeOption === opt.id;
                     return (
                       <button
@@ -611,10 +739,9 @@ export default function MatchLobby({
                 </div>
               </div>
 
-              {/* Host Player Name */}
               <div>
                 <label className="block text-xs font-semibold text-zinc-300 mb-1">
-                  Your In-Game / Player Name
+                  {t.yourName}
                 </label>
                 <input
                   type="text"
@@ -631,11 +758,10 @@ export default function MatchLobby({
                 />
               </div>
 
-              {/* Conditional Fields for 2v2 Group or 1v1 Direct */}
               {challengeForm.modeOption === "2v2-group" && (
                 <div>
                   <label className="block text-xs font-semibold text-zinc-300 mb-1">
-                    Squad / Group Name
+                    {t.squadName}
                   </label>
                   <input
                     type="text"
@@ -657,7 +783,7 @@ export default function MatchLobby({
                 <div className="space-y-3">
                   <div>
                     <label className="block text-xs font-semibold text-zinc-300 mb-1">
-                      Opponent Username
+                      {t.oppName}
                     </label>
                     <input
                       type="text"
@@ -675,7 +801,7 @@ export default function MatchLobby({
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-zinc-300 mb-1">
-                      Opponent Facebook Link (Optional)
+                      {t.oppFbOptional}
                     </label>
                     <input
                       type="url"
@@ -693,10 +819,9 @@ export default function MatchLobby({
                 </div>
               )}
 
-              {/* Entry Fee Selector */}
               <div>
                 <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
-                  Entry Fee per Player
+                  {t.entryFeeLabel}
                 </label>
                 <div className="grid grid-cols-4 gap-2">
                   {ENTRY_FEES.map((fee) => {
@@ -717,39 +842,41 @@ export default function MatchLobby({
                             : "border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-zinc-700"
                         }`}
                       >
-                        {fee} Tk
+                        {fee} {t.currency}
                       </button>
                     );
                   })}
                 </div>
               </div>
 
-              {/* Escrow Summary */}
               <div className="rounded-xl border border-emerald-500/25 bg-emerald-950/35 p-3 text-xs flex items-center justify-between">
                 <span className="flex items-center gap-1.5 text-zinc-300">
                   <ShieldCheck className="h-4 w-4 text-emerald-400" />
-                  <span>Total Prize Pool</span>
+                  <span>{t.totalPool}</span>
                 </span>
                 <span className="font-mono font-extrabold text-emerald-400">
-                  {previewPool} Tk
+                  {previewPool} {t.currency}
                 </span>
               </div>
 
-              {/* Actions */}
               <div className="flex justify-end gap-2.5 pt-1">
                 <button
                   type="button"
                   onClick={() => setIsCreateOpen(false)}
                   className="rounded-lg border border-zinc-800 px-4 py-2 text-xs font-medium text-zinc-300 hover:bg-zinc-800 transition"
                 >
-                  Cancel
+                  {t.cancel}
                 </button>
                 <button
                   type="submit"
                   className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-extrabold text-zinc-950 hover:bg-emerald-400 transition"
                 >
                   <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
-                  <span>Lock {challengeForm.entryFee} Tk &amp; Post</span>
+                  <span>
+                    {lang === "bn"
+                      ? `${challengeForm.entryFee} টাকা লক ও পোস্ট`
+                      : `Lock ${challengeForm.entryFee} Tk & Post`}
+                  </span>
                 </button>
               </div>
             </form>
