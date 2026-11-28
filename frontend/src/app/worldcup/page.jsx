@@ -20,6 +20,9 @@ import {
   Send,
   KeyRound,
   Percent,
+  Play,
+  Radio,
+  Sparkles,
 } from "lucide-react";
 
 const ENTRY_FEES = [50, 100, 200, 300];
@@ -60,11 +63,15 @@ const COPY = {
     stayHere: "Stay Here",
     privateChat: "Private Match Chat",
     send: "Send",
-    saveRoomId: "Save Room ID",
-    copy: "Copy",
+    activeRoomId: "ACTIVE ROOM ID",
+    syncedReady: "SYNCED · READY IN eFOOTBALL",
+    copyRoomId: "Copy ID",
+    saveAndStart: "Save & Start",
+    matchLiveTag: "GAME STARTED · AUTO ALERT FOR 2ND PLAYER",
+    forOpponentLabel: "2ND PLAYER",
     copied: "Copied",
     hostRole: "Room Host",
-    oppRole: "Opponent",
+    oppRole: "2nd Player",
     freeSlot: "Free",
     openSlot: "Open Slot",
     youTag: "You",
@@ -72,12 +79,18 @@ const COPY = {
     waitingSlot: "Waiting for slot/winner",
     roomHostBadge: "Host",
     pendingBadge: "Pending",
-    roomCodePlaceholder: "Create in game & enter Room ID (e.g. EFB-123456)",
-    noMessages: "No messages yet. Coordinate your match or Room ID here.",
+    roomCodePlaceholder: "e.g. EFB-482910",
+    roomCodeHint:
+      "Enter Room ID & click Save & Start — an instant start alert is sent to the 2nd player in chat.",
+    waitingHostRoom: "Waiting for host to create & submit the Room ID...",
+    noMessages: "No messages yet. Host will share Room ID & start alert here.",
     typeMessage: "Type a message to your opponent...",
+    quickReplyOpp: ["Joining Room Now!", "Got Room ID!", "Ready to play!"],
     switchTagHint: "Switch your Active Player Tag at the top to",
     toTestChat: "or",
     testChatEnd: "to test sending messages in this match.",
+    lockedAndJoined: "Slot Locked & Joined!",
+    goToRoomChat: "Go to Room & Chat",
   },
   bn: {
     backToLobby: "ম্যাচ লবিতে ফিরুন",
@@ -113,11 +126,15 @@ const COPY = {
     stayHere: "এখানে থাকুন",
     privateChat: "প্রাইভেট ম্যাচ চ্যাট",
     send: "পাঠান",
-    saveRoomId: "রুম আইডি সেভ",
-    copy: "কপি",
+    activeRoomId: "অ্যাক্টিভ রুম আইডি",
+    syncedReady: "সিঙ্কড · eFOOTBALL-এ যুক্ত হোন",
+    copyRoomId: "আইডি কপি",
+    saveAndStart: "সেভ ও শুরু করুন",
+    matchLiveTag: "গেম শুরু হয়েছে · ২য় প্লেয়ারের জন্য অটো মেসেজ",
+    forOpponentLabel: "২য় প্লেয়ার",
     copied: "কপি হয়েছে",
     hostRole: "রুম হোস্ট",
-    oppRole: "প্রতিপক্ষ",
+    oppRole: "২য় প্লেয়ার",
     freeSlot: "খালি",
     openSlot: "খালি স্লট",
     youTag: "আপনি",
@@ -125,12 +142,18 @@ const COPY = {
     waitingSlot: "স্লট/উইনারের অপেক্ষায়",
     roomHostBadge: "হোস্ট",
     pendingBadge: "অপেক্ষমান",
-    roomCodePlaceholder: "গেমে রুম বানিয়ে আইডি দিন (যেমন: EFB-123456)",
-    noMessages: "এখনো কোনো মেসেজ নেই। রুম আইডি বা ম্যাচ নিয়ে কথা বলুন।",
+    roomCodePlaceholder: "যেমন: EFB-482910",
+    roomCodeHint:
+      "রুম আইডি লিখে Save & Start চাপলে চ্যাটে ২য় প্লেয়ারের কাছে সাথে সাথে গেম শুরুর অ্যালার্ট যাবে।",
+    waitingHostRoom: "হোস্ট রুম আইডি তৈরি ও জমা দেওয়ার অপেক্ষায়...",
+    noMessages: "এখনো কোনো মেসেজ নেই। হোস্ট রুম আইডি দিলে এখানে অ্যালার্ট আসবে।",
     typeMessage: "প্রতিপক্ষকে মেসেজ লিখুন...",
+    quickReplyOpp: ["রুমে ঢুকছি!", "কোড পেয়েছি!", "আমি রেডি!"],
     switchTagHint: "এই ম্যাচে মেসেজ পাঠাতে উপরে Active Player Tag বদলে",
     toTestChat: "বা",
     testChatEnd: "দিন।",
+    lockedAndJoined: "স্লট লক ও জয়েন সম্পন্ন!",
+    goToRoomChat: "রুম ও চ্যাটে যান",
   },
 };
 
@@ -308,6 +331,8 @@ export default function WorldCupPage() {
   });
   const [roomCodeDraft, setRoomCodeDraft] = useState("");
   const [copiedCode, setCopiedCode] = useState(false);
+  const [hostOverride, setHostOverride] = useState(false);
+
   const [chatsByMatch, setChatsByMatch] = useState({
     "wc-4:r1-m1": [
       {
@@ -434,17 +459,22 @@ export default function WorldCupPage() {
     if (!matchKey) return;
     setRoomCodeDraft(roomCodesByMatch[matchKey] || "");
     setCopiedCode(false);
+    setHostOverride(false);
   }, [matchKey, roomCodesByMatch]);
 
   const isHostInActiveMatch = useMemo(() => {
     if (!activeMatch) return false;
-    return activeMatch.p1 === currentUser;
-  }, [activeMatch, currentUser]);
+    return activeMatch.p1 === currentUser || hostOverride;
+  }, [activeMatch, currentUser, hostOverride]);
 
   const isParticipantInActiveMatch = useMemo(() => {
     if (!activeMatch) return false;
-    return activeMatch.p1 === currentUser || activeMatch.p2 === currentUser;
-  }, [activeMatch, currentUser]);
+    return (
+      activeMatch.p1 === currentUser ||
+      activeMatch.p2 === currentUser ||
+      hostOverride
+    );
+  }, [activeMatch, currentUser, hostOverride]);
 
   const openRoomDrawerForTournament = (tournament, preferredMatchId = null) => {
     const { rounds } = buildBracketRounds(
@@ -461,30 +491,44 @@ export default function WorldCupPage() {
     setSelectedMatchId(preferredMatchId || userMatch?.id || null);
   };
 
-  const handleSaveRoomCode = (e) => {
-    e.preventDefault();
-    if (!matchKey || !isHostInActiveMatch) return;
-    const clean = roomCodeDraft.trim().toUpperCase();
-    if (!clean) return;
+  const sendAutoSecondPlayerAlert = (cleanCode) => {
+    if (!matchKey || !cleanCode) return;
+    const hostName = activeMatch?.p1 || currentUser;
+    const secondPlayer = activeMatch?.p2 || t.oppRole;
 
-    setRoomCodesByMatch((prev) => ({ ...prev, [matchKey]: clean }));
+    const alertText =
+      lang === "bn"
+        ? `${hostName} রুম আইডি ${cleanCode} সেভ করে গেম শুরু করেছেন! ২য় প্লেয়ার (${secondPlayer}), এখনই eFootball-এ জয়েন করুন।`
+        : `${hostName} saved Room ID ${cleanCode} & started the game! 2nd player (${secondPlayer}), join in eFootball now!`;
 
-    const opponent = activeMatch.p2 || t.oppRole;
     setChatsByMatch((prev) => ({
       ...prev,
       [matchKey]: [
         ...(prev[matchKey] || []),
         {
-          id: `sys-${Date.now()}`,
+          id: `kickoff-${Date.now()}`,
           sender: "System",
-          text:
-            lang === "bn"
-              ? `${currentUser} রুম আইডি "${clean}" সেট করেছেন (${opponent})-এর জন্য।`
-              : `${currentUser} set Room ID "${clean}" for ${opponent}.`,
+          type: "kickoff",
+          roomCode: cleanCode,
+          opponentName: secondPlayer,
+          text: alertText,
           time: lang === "bn" ? "এইমাত্র" : "Just now",
         },
       ],
     }));
+  };
+
+  const handleSaveAndStart = (e) => {
+    e.preventDefault();
+    if (!matchKey || !isHostInActiveMatch) return;
+    const rawCode =
+      roomCodeDraft.trim() || (roomCodesByMatch[matchKey] || "").trim();
+    const clean = rawCode.toUpperCase();
+    if (!clean) return;
+
+    setRoomCodesByMatch((prev) => ({ ...prev, [matchKey]: clean }));
+    setRoomCodeDraft(clean);
+    sendAutoSecondPlayerAlert(clean);
   };
 
   const handleCopyCode = (code) => {
@@ -494,22 +538,29 @@ export default function WorldCupPage() {
     setTimeout(() => setCopiedCode(false), 1500);
   };
 
-  const handleSendChat = (e) => {
-    e.preventDefault();
-    if (!matchKey || !chatInput.trim()) return;
-    const text = chatInput.trim();
+  const appendChatText = (rawText) => {
+    if (!matchKey) return;
+    const text = rawText.trim();
+    if (!text) return;
+    const senderName = hostOverride ? activeMatch?.p1 || currentUser : currentUser;
     setChatsByMatch((prev) => ({
       ...prev,
       [matchKey]: [
         ...(prev[matchKey] || []),
         {
-          id: `msg-${Date.now()}`,
-          sender: currentUser,
+          id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          sender: senderName,
           text,
           time: lang === "bn" ? "এইমাত্র" : "Just now",
         },
       ],
     }));
+  };
+
+  const handleSendChat = (e) => {
+    e.preventDefault();
+    if (!chatInput.trim()) return;
+    appendChatText(chatInput);
     setChatInput("");
   };
 
@@ -591,6 +642,14 @@ export default function WorldCupPage() {
       roomCode: existingRoomCode,
     });
   };
+
+  const savedRoomCode = matchKey ? roomCodesByMatch[matchKey] || "" : "";
+  const effectiveCodeForDisplay = (
+    isHostInActiveMatch ? roomCodeDraft || savedRoomCode : savedRoomCode
+  )
+    .trim()
+    .toUpperCase();
+  const activeMessages = matchKey ? chatsByMatch[matchKey] || [] : [];
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 bg-[#09090b] text-zinc-100">
@@ -757,7 +816,7 @@ export default function WorldCupPage() {
                   <button
                     type="button"
                     onClick={() => openRoomDrawerForTournament(item)}
-                    className="inline-flex items-center gap-1 rounded-md border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-cyan-300 hover:bg-cyan-500/20 transition"
+                    className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/20 transition"
                   >
                     <MessageSquare className="h-3 w-3" />
                     <span>{t.roomChatBtn}</span>
@@ -892,7 +951,7 @@ export default function WorldCupPage() {
                   className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
                     modalTab === "slots"
                       ? "bg-emerald-500 text-zinc-950"
-                      : "border border-zinc-800 bg-zinc-950 text-zinc-300 hover:text-white"
+                      : "bg-zinc-950 text-zinc-300 hover:text-white"
                   }`}
                 >
                   {t.slotsBtn} ({liveBracketTournament.joinedPlayers.length}/
@@ -901,14 +960,13 @@ export default function WorldCupPage() {
                 <button
                   type="button"
                   onClick={() => setModalTab("bracket")}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+                  className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
                     modalTab === "bracket"
                       ? "bg-emerald-500 text-zinc-950"
-                      : "border border-zinc-800 bg-zinc-950 text-zinc-300 hover:text-white"
+                      : "bg-zinc-950 text-zinc-300 hover:text-white"
                   }`}
                 >
-                  <GitBranch className="h-3.5 w-3.5" />
-                  <span>{t.bracketBtn}</span>
+                  {t.bracketBtn}
                 </button>
               </div>
 
@@ -916,9 +974,9 @@ export default function WorldCupPage() {
                 <button
                   type="button"
                   onClick={handleResetPicks}
-                  className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-[11px] font-semibold text-zinc-300 hover:border-zinc-700 hover:text-white transition"
+                  className="inline-flex items-center gap-1 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-xs font-semibold text-zinc-300 hover:text-white"
                 >
-                  <RotateCcw className="h-3 w-3" />
+                  <RotateCcw className="h-3.5 w-3.5" />
                   <span>{t.resetPicks}</span>
                 </button>
               )}
@@ -926,30 +984,47 @@ export default function WorldCupPage() {
 
             {modalTab === "slots" ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {Array.from({ length: liveBracketTournament.participants }).map(
-                  (_, i) => {
-                    const name = liveBracketTournament.joinedPlayers[i];
-                    const isYou = name === currentUser;
-                    const slotRole = i % 2 === 0 ? t.hostRole : t.oppRole;
+                {Array.from(
+                  { length: liveBracketTournament.participants },
+                  (_, idx) => {
+                    const playerName = liveBracketTournament.joinedPlayers[idx];
+                    const isYou = playerName === currentUser;
+                    const isHostSlot = idx % 2 === 0;
                     return (
                       <div
-                        key={i}
-                        className={`flex items-center justify-between rounded-xl border px-3 py-2.5 text-xs ${
-                          name
+                        key={idx}
+                        className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs ${
+                          playerName
                             ? isYou
-                              ? "border-emerald-500/45 bg-emerald-950/50 text-emerald-300 font-bold"
+                              ? "border-emerald-500/40 bg-emerald-950/30 text-white"
                               : "border-zinc-800 bg-zinc-950 text-zinc-200"
                             : "border-dashed border-zinc-800 bg-zinc-950/40 text-zinc-500"
                         }`}
                       >
-                        <span className="truncate">
-                          #{i + 1} · {name || t.openSlot}
-                        </span>
-                        <span className="text-[10px] uppercase tracking-wider shrink-0 ml-2">
-                          {name
-                            ? `${isYou ? `${t.youTag} · ` : ""}${slotRole}`
-                            : t.freeSlot}
-                        </span>
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="font-mono text-[11px] text-zinc-500">
+                            #{idx + 1}
+                          </span>
+                          <span className="font-semibold truncate">
+                            {playerName || t.openSlot}
+                          </span>
+                          {isHostSlot && (
+                            <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                              {t.roomHostBadge}
+                            </span>
+                          )}
+                        </div>
+                        {playerName ? (
+                          <span
+                            className={`text-[11px] font-bold ${
+                              isYou ? "text-emerald-400" : "text-zinc-400"
+                            }`}
+                          >
+                            {isYou ? t.youTag : t.joined}
+                          </span>
+                        ) : (
+                          <span className="text-[11px]">{t.freeSlot}</span>
+                        )}
                       </div>
                     );
                   }
@@ -957,72 +1032,67 @@ export default function WorldCupPage() {
               </div>
             ) : (
               <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/20 bg-emerald-950/25 px-4 py-2.5 text-xs text-zinc-300">
-                  <span>{t.previewHint}</span>
-                  {bracketTree.champion && (
-                    <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500/20 px-2.5 py-1 font-bold text-emerald-300">
-                      <Crown className="h-3.5 w-3.5 text-emerald-400" />
-                      {t.champion}: {bracketTree.champion}
-                    </span>
-                  )}
-                </div>
+                <p className="text-xs text-zinc-400">{t.previewHint}</p>
 
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {bracketTree.rounds.map((round) => (
                     <div
-                      key={round.title}
-                      className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-3 space-y-2.5"
+                      key={round.roundNumber}
+                      className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-3.5 space-y-3"
                     >
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-400 border-b border-zinc-800/80 pb-1.5">
-                        {round.title}
-                      </p>
+                      <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2">
+                        <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-400">
+                          {round.title}
+                        </span>
+                        <span className="text-[11px] text-zinc-500">
+                          R{round.roundNumber}
+                        </span>
+                      </div>
 
                       <div className="space-y-2.5">
                         {round.matches.map((m) => (
                           <div
                             key={m.id}
-                            className="rounded-lg border border-zinc-800/90 bg-[#0c0e0d] p-2.5 space-y-1.5"
+                            className="rounded-lg border border-zinc-800/90 bg-zinc-900/70 p-2.5 space-y-1.5"
                           >
-                            <div className="flex items-center justify-between text-[10px] font-semibold text-zinc-500 uppercase">
+                            <div className="flex items-center justify-between gap-1 text-[10px] text-zinc-400">
                               <span>{m.label}</span>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const target = liveBracketTournament;
-                                  setBracketModal(null);
-                                  openRoomDrawerForTournament(target, m.id);
-                                }}
-                                className="text-cyan-400 hover:underline"
-                              >
-                                {t.roomChatBtn}
-                              </button>
+                              {(m.p1 || m.p2) && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const tObj = liveBracketTournament;
+                                    setBracketModal(null);
+                                    openRoomDrawerForTournament(tObj, m.id);
+                                  }}
+                                  className="text-emerald-400 hover:underline font-semibold"
+                                >
+                                  {t.roomChatBtn} →
+                                </button>
+                              )}
                             </div>
 
-                            {[m.p1, m.p2].map((playerName, pIdx) => {
-                              const canPick = Boolean(playerName);
-                              const isWinner =
-                                Boolean(playerName) && m.winner === playerName;
+                            {[m.p1, m.p2].map((p, pIdx) => {
+                              const isWinner = p && m.winner === p;
                               return (
                                 <button
                                   key={`${m.id}-p${pIdx}`}
                                   type="button"
-                                  disabled={!canPick}
-                                  onClick={() =>
-                                    handleSelectWinner(m.id, playerName)
-                                  }
-                                  className={`flex w-full items-center justify-between rounded-md border px-2.5 py-1.5 text-left text-xs transition ${
-                                    isWinner
-                                      ? "border-emerald-500/60 bg-emerald-950/60 font-bold text-emerald-300"
-                                      : canPick
-                                        ? "border-zinc-800 bg-zinc-950 text-zinc-200 hover:border-emerald-500/35 hover:text-white"
-                                        : "border-dashed border-zinc-800/70 bg-zinc-950/40 text-zinc-500 cursor-default"
+                                  disabled={!p}
+                                  onClick={() => handleSelectWinner(m.id, p)}
+                                  className={`w-full flex items-center justify-between rounded-md px-2.5 py-1.5 text-xs font-semibold transition ${
+                                    !p
+                                      ? "bg-zinc-950/60 text-zinc-600 cursor-not-allowed"
+                                      : isWinner
+                                        ? "bg-emerald-500/20 border border-emerald-500/40 text-emerald-300"
+                                        : "bg-zinc-950 text-zinc-200 hover:border-zinc-700 border border-transparent"
                                   }`}
                                 >
                                   <span className="truncate">
-                                    {playerName || t.waitingSlot}
+                                    {p || t.waitingSlot}
                                   </span>
                                   {isWinner && (
-                                    <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                                    <Trophy className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
                                   )}
                                 </button>
                               );
@@ -1033,152 +1103,84 @@ export default function WorldCupPage() {
                     </div>
                   ))}
                 </div>
+
+                {bracketTree.champion && (
+                  <div className="flex items-center justify-between rounded-xl border border-emerald-500/40 bg-emerald-950/35 px-4 py-3">
+                    <div className="flex items-center gap-2.5">
+                      <Crown className="h-5 w-5 text-amber-400" />
+                      <div>
+                        <p className="text-[11px] uppercase tracking-wider text-emerald-300 font-bold">
+                          {t.champion}
+                        </p>
+                        <p className="text-sm font-extrabold text-white">
+                          {bracketTree.champion}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
-            <div className="mt-5 flex justify-end gap-2.5">
+            <div className="mt-6 flex justify-end">
               <button
                 type="button"
                 onClick={() => setBracketModal(null)}
-                className="rounded-lg border border-zinc-800 px-4 py-2 text-xs font-medium text-zinc-300 hover:bg-zinc-800"
+                className="rounded-lg bg-emerald-500 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-emerald-400"
               >
                 {t.close}
               </button>
-              {!liveBracketTournament.joined &&
-                liveBracketTournament.joinedPlayers.length <
-                  liveBracketTournament.participants && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const target = liveBracketTournament;
-                      setBracketModal(null);
-                      openJoinModal(target);
-                    }}
-                    className="rounded-lg bg-emerald-500 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-emerald-400"
-                  >
-                    {t.claimSlot} ({selectedFee} {t.currency})
-                  </button>
-                )}
             </div>
           </div>
         </div>
       )}
 
-      {/* Two-Step Join Modal */}
+      {/* Join Tournament Modal */}
       {activeModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm px-4">
-          <div className="w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl">
-            {!joinedSuccess ? (
-              <>
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h3 className="text-lg font-bold text-white">
-                      {getText(activeModal.title)}
-                    </h3>
-                    <p className="mt-1 text-xs text-zinc-400">
-                      {t.selectFee}:{" "}
-                      <span className="font-bold text-emerald-400">
-                        {selectedFee} {t.currency}
-                      </span>{" "}
-                      ·{" "}
-                      <span className="font-bold text-white">
-                        {activeModal.participants -
-                          activeModal.joinedPlayers.length}{" "}
-                        {t.spotsLeft}
-                      </span>
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={closeJoinModal}
-                    aria-label="Close join modal"
-                    className="rounded-lg border border-zinc-800 bg-zinc-950 p-1.5 text-zinc-400 hover:text-white"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm px-4">
+          <div className="w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-900 p-6">
+            <div className="flex items-start justify-between gap-3 mb-4">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
+                  {getText(activeModal.badge)}
+                </span>
+                <h3 className="text-lg font-bold text-white mt-0.5">
+                  {getText(activeModal.title)}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={closeJoinModal}
+                aria-label="Close join tournament modal"
+                className="rounded-lg border border-zinc-800 bg-zinc-950 p-1.5 text-zinc-400 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
 
-                <form onSubmit={handleJoinTournament} className="mt-4 space-y-4">
-                  <div>
-                    <label className="block text-xs font-medium text-zinc-300 mb-1">
-                      {t.yourName}
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={playerTag}
-                      onChange={(e) => setPlayerTag(e.target.value)}
-                      className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3.5 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                    />
-                  </div>
-
-                  <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-3 text-xs text-emerald-300 flex items-center gap-2.5">
-                    <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
-                    <span>
-                      {(activeModal.joinedPlayers.length + 1) % 2 === 1
-                        ? lang === "bn"
-                          ? "আপনি বিজোড় স্লট (রুম হোস্ট) পাবেন এবং রুম আইডি তৈরি করে শেয়ার করবেন।"
-                          : "You will get an odd slot (Room Host) to create & share the Room ID."
-                        : lang === "bn"
-                          ? "আপনি জোড় স্লট পাবেন এবং আপনার ম্যাচ হোস্টের দেওয়া রুম আইডি সাথে সাথে পাবেন।"
-                          : "You will get an even slot and receive the Room ID set by your match host."}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-end gap-2.5 pt-2">
-                    <button
-                      type="button"
-                      onClick={closeJoinModal}
-                      className="rounded-lg border border-zinc-800 px-4 py-2 text-xs font-medium text-zinc-300 hover:bg-zinc-800 transition"
-                    >
-                      {t.cancel}
-                    </button>
-                    <button
-                      type="submit"
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-emerald-400 transition"
-                    >
-                      <Trophy className="h-3.5 w-3.5" />
-                      <span>
-                        {lang === "bn"
-                          ? `${selectedFee} টাকা লক ও জয়েন`
-                          : `Lock ${selectedFee} Tk & Join`}
-                      </span>
-                    </button>
-                  </div>
-                </form>
-              </>
-            ) : (
-              <div className="text-center space-y-4">
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-emerald-500/35 bg-emerald-500/15 text-emerald-400">
-                  <CheckCircle2 className="h-6 w-6" />
-                </div>
-
-                <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
-                    Slot #{joinedSuccess.slotNumber} ·{" "}
-                    {joinedSuccess.isOddSlotHost ? t.hostRole : t.oppRole}
+            {joinedSuccess ? (
+              <div className="space-y-4">
+                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-xs text-emerald-200 space-y-1.5">
+                  <p className="font-bold text-emerald-300 text-sm">
+                    {t.lockedAndJoined}
                   </p>
-                  <h3 className="mt-1 text-lg font-extrabold text-white">
-                    {joinedSuccess.player}
-                  </h3>
-                  <p className="mt-1 text-xs text-zinc-400">
-                    {joinedSuccess.isOddSlotHost
-                      ? lang === "bn"
-                        ? "ম্যাচ রুমে গিয়ে eFootball রুম আইডি তৈরি ও সাবমিট করুন।"
-                        : "Go to your Match Room to create & submit the eFootball Room ID."
-                      : joinedSuccess.roomCode
-                        ? `Room ID: ${joinedSuccess.roomCode}`
-                        : lang === "bn"
-                          ? "হোস্ট রুম আইডি দেওয়ার জন্য অপেক্ষা করুন।"
-                          : "Waiting for your match host to set the Room ID."}
+                  <p>
+                    {t.youTag}: <strong>{joinedSuccess.player}</strong> (#
+                    {joinedSuccess.slotNumber})
+                  </p>
+                  <p>
+                    {t.selectFee}:{" "}
+                    <strong>
+                      {joinedSuccess.fee} {t.currency}
+                    </strong>
                   </p>
                 </div>
 
-                <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+                <div className="flex items-center justify-end gap-2.5">
                   <button
                     type="button"
                     onClick={closeJoinModal}
-                    className="w-full sm:w-auto rounded-xl border border-zinc-800 px-4 py-2.5 text-xs font-semibold text-zinc-300 hover:bg-zinc-800 transition"
+                    className="rounded-lg border border-zinc-700 px-4 py-2 text-xs font-semibold text-zinc-300 hover:text-white"
                   >
                     {t.stayHere}
                   </button>
@@ -1188,166 +1190,320 @@ export default function WorldCupPage() {
                       const tId = joinedSuccess.tournamentId;
                       const mId = joinedSuccess.matchId;
                       closeJoinModal();
-                      setRoomDrawerTournamentId(tId);
-                      setSelectedMatchId(mId);
+                      const found = tournaments.find((x) => x.id === tId);
+                      if (found) openRoomDrawerForTournament(found, mId);
                     }}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-extrabold text-zinc-950 hover:bg-emerald-400 transition"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-emerald-400"
                   >
-                    <MessageSquare className="h-4 w-4" />
-                    <span>{t.openRoomChat}</span>
+                    <MessageSquare className="h-3.5 w-3.5" />
+                    <span>{t.goToRoomChat}</span>
                   </button>
                 </div>
               </div>
+            ) : (
+              <form onSubmit={handleJoinTournament} className="space-y-4">
+                <div className="rounded-xl border border-zinc-800 bg-zinc-950 p-3.5 text-xs space-y-1.5">
+                  <div className="flex justify-between">
+                    <span className="text-zinc-400">{t.openSlot}</span>
+                    <span className="font-semibold text-emerald-400">
+                      #{activeModal.joinedPlayers.length + 1} /{" "}
+                      {activeModal.participants}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-zinc-400">{t.selectFee}</span>
+                    <span className="font-mono font-bold text-white">
+                      {selectedFee} {t.currency}
+                    </span>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                    {t.yourName}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={playerTag}
+                    onChange={(e) => setPlayerTag(e.target.value)}
+                    className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none"
+                  />
+                </div>
+
+                <div className="flex items-center justify-end gap-2.5 pt-2">
+                  <button
+                    type="button"
+                    onClick={closeJoinModal}
+                    className="rounded-lg border border-zinc-700 px-4 py-2 text-xs font-semibold text-zinc-300 hover:text-white"
+                  >
+                    {t.cancel}
+                  </button>
+                  <button
+                    type="submit"
+                    className="rounded-lg bg-emerald-500 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-emerald-400"
+                  >
+                    {t.claimSlot}
+                  </button>
+                </div>
+              </form>
             )}
           </div>
         </div>
       )}
 
-      {/* Match Room ID & Private Opponent Chat Modal */}
+      {/* User-Friendly Private Match Room & Chat Modal */}
       {roomDrawerTournament && activeMatch && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm px-4">
-          <div className="w-full max-w-2xl rounded-2xl border border-zinc-800 bg-[#0c0e0d] p-5 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto space-y-5">
-            <div className="flex items-start justify-between gap-3 border-b border-zinc-800 pb-4">
+          <div className="w-full max-w-2xl rounded-2xl border border-emerald-500/30 bg-[#0b0e0d] p-5 sm:p-6 max-h-[90vh] overflow-y-auto space-y-4 shadow-[0_0_40px_rgba(16,185,129,0.12)]">
+            {/* Clean Header */}
+            <div className="flex items-start justify-between gap-3 border-b border-zinc-800/90 pb-3.5">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-widest text-cyan-400">
-                  {getText(roomDrawerTournament.title)} · {activeMatch.roundTitle}
+                <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">
+                  {getText(roomDrawerTournament.title)} ·{" "}
+                  {activeMatch.roundTitle}
                 </p>
-                <h3 className="mt-1 text-lg font-extrabold text-white">
-                  {activeMatch.p1 || t.roomHostBadge} vs{" "}
-                  {activeMatch.p2 || t.oppRole}
+                <h3 className="text-lg sm:text-xl font-extrabold text-white mt-0.5">
+                  {activeMatch.p1 || t.pendingBadge}{" "}
+                  <span className="text-xs font-bold text-emerald-400 mx-1">
+                    vs
+                  </span>{" "}
+                  {activeMatch.p2 || t.pendingBadge}
                 </h3>
               </div>
-              <button
-                type="button"
-                onClick={() => setRoomDrawerTournamentId(null)}
-                aria-label="Close room and chat modal"
-                className="rounded-lg border border-zinc-800 bg-zinc-950 p-1.5 text-zinc-400 hover:text-white"
-              >
-                <X className="h-4 w-4" />
-              </button>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {activeMatch.p1 && (
+                  <button
+                    type="button"
+                    onClick={() => setHostOverride((prev) => !prev)}
+                    className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition ${
+                      hostOverride
+                        ? "border-emerald-400 bg-emerald-500 text-zinc-950"
+                        : "border-emerald-500/35 bg-emerald-950/60 text-emerald-300 hover:bg-emerald-500/20"
+                    }`}
+                  >
+                    {hostOverride
+                      ? `${t.roomHostBadge}: ${activeMatch.p1}`
+                      : `Act as ${activeMatch.p1}`}
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setRoomDrawerTournamentId(null)}
+                  aria-label="Close room chat"
+                  className="rounded-lg border border-zinc-800 bg-zinc-950 p-1.5 text-zinc-400 hover:text-white"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
             </div>
 
-            {drawerMatches.length > 1 && (
-              <div className="flex flex-wrap gap-1.5">
-                {drawerMatches.map((m) => {
-                  const selected = m.id === activeMatch.id;
-                  return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setSelectedMatchId(m.id)}
-                      className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
-                        selected
-                          ? "border-emerald-500/50 bg-emerald-950/60 text-emerald-300"
-                          : "border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-white"
-                      }`}
-                    >
-                      {m.label}: {m.p1 || t.pendingBadge} vs{" "}
-                      {m.p2 || t.pendingBadge}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+            {/* Match Selector Pills */}
+            <div className="flex flex-wrap gap-1.5">
+              {drawerMatches.map((m) => {
+                const selected = m.id === activeMatch.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setSelectedMatchId(m.id)}
+                    className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                      selected
+                        ? "border-emerald-400 bg-emerald-500/15 text-emerald-300"
+                        : "border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-white"
+                    }`}
+                  >
+                    {m.label}: {m.p1 || t.pendingBadge} vs{" "}
+                    {m.p2 || t.pendingBadge}
+                  </button>
+                );
+              })}
+            </div>
 
-            <div className="rounded-xl border border-zinc-800 bg-zinc-950 p-4 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-400">
+            {/* Easy ACTIVE ROOM ID + Save & Start Bar */}
+            <div className="rounded-2xl border border-emerald-500/30 bg-gradient-to-b from-[#0d1914] to-zinc-950 p-4 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-emerald-400 text-xs font-extrabold uppercase tracking-wider">
                   <KeyRound className="h-3.5 w-3.5" />
-                  <span>eFootball™ Room ID</span>
-                </span>
-                <span className="text-[11px] text-zinc-400">
-                  {t.roomHostBadge}: {activeMatch.p1 || t.pendingBadge}
-                </span>
+                  <span>{t.activeRoomId}</span>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/35 bg-emerald-950/75 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                    <Radio className="h-3 w-3 text-emerald-400" />
+                    <span>{t.syncedReady}</span>
+                  </span>
+                  <span className="text-[11px] text-zinc-400">
+                    :{" "}
+                    <strong className="text-zinc-200">
+                      {activeMatch.p1 || t.pendingBadge}
+                    </strong>
+                  </span>
+                </div>
               </div>
 
               {isHostInActiveMatch ? (
-                <form
-                  onSubmit={handleSaveRoomCode}
-                  className="flex flex-col sm:flex-row gap-2"
-                >
-                  <input
-                    type="text"
-                    value={roomCodeDraft}
-                    onChange={(e) => setRoomCodeDraft(e.target.value)}
-                    placeholder={t.roomCodePlaceholder}
-                    className="flex-1 rounded-xl border border-zinc-800 bg-[#0c0e0d] px-3.5 py-2 text-xs font-mono font-bold tracking-wider text-emerald-400 focus:border-emerald-500 focus:outline-none"
-                  />
-                  <button
-                    type="submit"
-                    className="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-emerald-400 transition shrink-0"
+                <>
+                  <form
+                    onSubmit={handleSaveAndStart}
+                    className="grid grid-cols-1 sm:grid-cols-[1fr_auto_auto] gap-2"
                   >
-                    {t.saveRoomId}
-                  </button>
-                </form>
+                    <input
+                      type="text"
+                      value={roomCodeDraft}
+                      onChange={(e) => setRoomCodeDraft(e.target.value)}
+                      placeholder={t.roomCodePlaceholder}
+                      className="min-w-0 w-full rounded-xl border border-zinc-800 bg-[#080a09] px-3.5 py-2.5 text-sm font-mono font-bold tracking-wider text-emerald-400 placeholder:font-sans placeholder:font-normal placeholder:tracking-normal placeholder:text-zinc-500 focus:border-emerald-500 focus:outline-none"
+                    />
+
+                    <button
+                      type="button"
+                      onClick={() => handleCopyCode(effectiveCodeForDisplay)}
+                      className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-bold transition whitespace-nowrap ${
+                        copiedCode
+                          ? "border-emerald-400 bg-emerald-500/20 text-emerald-300"
+                          : "border-zinc-700 bg-zinc-900 text-zinc-200 hover:border-emerald-500/40 hover:text-emerald-400"
+                      }`}
+                    >
+                      {copiedCode ? (
+                        <Check className="h-3.5 w-3.5 text-emerald-400" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                      <span>{copiedCode ? t.copied : t.copyRoomId}</span>
+                    </button>
+
+                    <button
+                      type="submit"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-extrabold text-zinc-950 shadow-[0_0_18px_rgba(16,185,129,0.28)] hover:bg-emerald-400 transition whitespace-nowrap"
+                    >
+                      <Play className="h-3.5 w-3.5 fill-current" />
+                      <span>{t.saveAndStart}</span>
+                    </button>
+                  </form>
+
+                  <p className="text-[11px] text-zinc-400 flex items-center gap-1.5">
+                    <Sparkles className="h-3 w-3 text-emerald-400 shrink-0" />
+                    <span>{t.roomCodeHint}</span>
+                  </p>
+                </>
               ) : (
-                <div className="flex items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-[#0c0e0d] px-3.5 py-2.5">
-                  {roomCodesByMatch[matchKey] ? (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-xl border border-zinc-800 bg-[#080a09] px-3.5 py-2.5">
+                  {savedRoomCode ? (
                     <>
                       <span className="font-mono text-sm font-bold tracking-wider text-emerald-400">
-                        {roomCodesByMatch[matchKey]}
+                        {savedRoomCode}
                       </span>
                       <button
                         type="button"
-                        onClick={() =>
-                          handleCopyCode(roomCodesByMatch[matchKey])
-                        }
-                        className="inline-flex items-center gap-1 rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-xs font-semibold text-zinc-200 hover:border-emerald-500/40 hover:text-emerald-400"
+                        onClick={() => handleCopyCode(savedRoomCode)}
+                        className="self-start sm:self-center inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-bold text-zinc-200 hover:border-emerald-500/40 hover:text-emerald-400 transition"
                       >
                         {copiedCode ? (
                           <Check className="h-3.5 w-3.5 text-emerald-400" />
                         ) : (
                           <Copy className="h-3.5 w-3.5" />
                         )}
-                        <span>{copiedCode ? t.copied : t.copy}</span>
+                        <span>{copiedCode ? t.copied : t.copyRoomId}</span>
                       </button>
                     </>
                   ) : (
-                    <span className="text-xs text-amber-400">
-                      {lang === "bn"
-                        ? `${activeMatch.p1 || t.roomHostBadge} রুম আইডি দেওয়ার জন্য অপেক্ষা করা হচ্ছে...`
-                        : `Waiting for ${activeMatch.p1 || "Host"} to create & submit the Room ID...`}
+                    <span className="text-xs text-amber-300">
+                      {t.waitingHostRoom}
                     </span>
                   )}
                 </div>
               )}
             </div>
 
-            <div className="rounded-xl border border-zinc-800 bg-zinc-950 p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-cyan-300">
-                  <MessageSquare className="h-3.5 w-3.5" />
+            {/* Private Match Chat with Auto Alert for 2nd Player */}
+            <div className="rounded-2xl border border-zinc-800/90 bg-zinc-950/90 p-4 space-y-3">
+              <div className="flex items-center justify-between text-xs font-bold text-emerald-300">
+                <span className="inline-flex items-center gap-1.5">
+                  <MessageSquare className="h-3.5 w-3.5 text-emerald-400" />
                   <span>{t.privateChat}</span>
                 </span>
-                <span className="text-[11px] text-zinc-500">
-                  {activeMatch.p1 || "P1"} &amp; {activeMatch.p2 || "P2"}
+                <span className="text-[11px] text-zinc-400 font-normal">
+                  {activeMatch.p1 || t.pendingBadge} &{" "}
+                  {activeMatch.p2 || t.pendingBadge}
                 </span>
               </div>
 
-              <div className="h-44 overflow-y-auto rounded-xl border border-zinc-800/80 bg-[#0c0e0d] p-3 space-y-2">
-                {(chatsByMatch[matchKey] || []).length === 0 ? (
+              <div className="h-48 overflow-y-auto rounded-xl border border-zinc-800 bg-[#070908] p-3 space-y-2.5">
+                {activeMessages.length === 0 ? (
                   <p className="text-xs text-zinc-500 text-center py-10">
                     {t.noMessages}
                   </p>
                 ) : (
-                  (chatsByMatch[matchKey] || []).map((msg) => {
-                    const isMine = msg.sender === currentUser;
+                  activeMessages.map((msg) => {
+                    if (msg.sender === "System" && msg.type === "kickoff") {
+                      return (
+                        <div
+                          key={msg.id}
+                          className="rounded-xl border border-emerald-400/45 bg-gradient-to-r from-emerald-950/90 via-emerald-900/40 to-zinc-950 p-3 text-left shadow-[0_0_20px_rgba(16,185,129,0.14)]"
+                        >
+                          <div className="flex items-center justify-between gap-2 text-[10px] font-extrabold uppercase tracking-wider text-emerald-300 mb-1">
+                            <span className="inline-flex items-center gap-1.5">
+                              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
+                              <span>{t.matchLiveTag}</span>
+                            </span>
+                            <span className="text-zinc-400 font-normal">
+                              {msg.time}
+                            </span>
+                          </div>
+                          <p className="text-xs font-semibold text-white leading-relaxed">
+                            {msg.text}
+                          </p>
+                          <div className="mt-2 flex flex-wrap items-center gap-2">
+                            {msg.roomCode && (
+                              <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/35 bg-zinc-950/95 px-2.5 py-1 font-mono text-xs font-extrabold text-emerald-400">
+                                {msg.roomCode}
+                              </span>
+                            )}
+                            {msg.opponentName && (
+                              <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
+                                {t.forOpponentLabel}: {msg.opponentName}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    if (msg.sender === "System") {
+                      return (
+                        <div
+                          key={msg.id}
+                          className="mx-auto max-w-[92%] rounded-full border border-emerald-500/25 bg-emerald-950/40 px-3 py-1 text-[11px] text-emerald-300 text-center"
+                        >
+                          {msg.text}
+                        </div>
+                      );
+                    }
+
+                    const activeSenderName = hostOverride
+                      ? activeMatch.p1
+                      : currentUser;
+                    const isMine = msg.sender === activeSenderName;
+
                     return (
                       <div
                         key={msg.id}
-                        className={`flex flex-col rounded-lg px-3 py-2 text-xs ${
-                          msg.sender === "System"
-                            ? "bg-emerald-950/35 border border-emerald-500/20 text-emerald-300"
-                            : isMine
-                              ? "bg-cyan-950/40 border border-cyan-500/25 text-cyan-100 ml-6"
-                              : "bg-zinc-900 border border-zinc-800 text-zinc-200 mr-6"
+                        className={`flex flex-col max-w-[82%] rounded-xl px-3 py-2 text-xs ${
+                          isMine
+                            ? "ml-auto bg-emerald-500/15 border border-emerald-500/30 text-emerald-100"
+                            : "bg-zinc-900 border border-zinc-800 text-zinc-200"
                         }`}
                       >
-                        <div className="flex items-center justify-between text-[10px] opacity-75 mb-0.5">
-                          <span className="font-bold">{msg.sender}</span>
+                        <div className="flex items-center justify-between gap-2 text-[10px] text-zinc-400 mb-0.5">
+                          <span className="font-bold text-emerald-300">
+                            {msg.sender}
+                          </span>
                           <span>{msg.time}</span>
                         </div>
-                        <p>{msg.text}</p>
+                        <p className="break-words">{msg.text}</p>
                       </div>
                     );
                   })
@@ -1355,32 +1511,47 @@ export default function WorldCupPage() {
               </div>
 
               {isParticipantInActiveMatch ? (
-                <form onSubmit={handleSendChat} className="flex gap-2">
-                  <input
-                    type="text"
-                    value={chatInput}
-                    onChange={(e) => setChatInput(e.target.value)}
-                    placeholder={t.typeMessage}
-                    className="flex-1 rounded-xl border border-zinc-800 bg-[#0c0e0d] px-3.5 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none"
-                  />
-                  <button
-                    type="submit"
-                    className="inline-flex items-center gap-1 rounded-xl bg-cyan-400 px-3.5 py-2 text-xs font-bold text-zinc-950 hover:bg-cyan-300 transition shrink-0"
-                  >
-                    <Send className="h-3.5 w-3.5" />
-                    <span>{t.send}</span>
-                  </button>
-                </form>
+                <>
+                  <div className="flex flex-wrap gap-1.5">
+                    {t.quickReplyOpp.map((chip) => (
+                      <button
+                        key={chip}
+                        type="button"
+                        onClick={() => appendChatText(chip)}
+                        className="rounded-full border border-emerald-500/25 bg-emerald-950/40 px-3 py-1 text-[11px] font-semibold text-emerald-200 hover:border-emerald-400/50 hover:bg-emerald-500/20 transition"
+                      >
+                        {chip}
+                      </button>
+                    ))}
+                  </div>
+
+                  <form onSubmit={handleSendChat} className="flex gap-2">
+                    <input
+                      type="text"
+                      value={chatInput}
+                      onChange={(e) => setChatInput(e.target.value)}
+                      placeholder={t.typeMessage}
+                      className="min-w-0 flex-1 rounded-xl border border-zinc-800 bg-[#080a09] px-3.5 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-extrabold text-zinc-950 hover:bg-emerald-400 transition shrink-0"
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                      <span>{t.send}</span>
+                    </button>
+                  </form>
+                </>
               ) : (
                 <p className="text-[11px] text-zinc-500">
                   {t.switchTagHint}{" "}
-                  <span className="text-zinc-300 font-semibold">
-                    {activeMatch.p1}
-                  </span>{" "}
+                  <strong className="text-zinc-300">
+                    {activeMatch.p1 || "Player 1"}
+                  </strong>{" "}
                   {t.toTestChat}{" "}
-                  <span className="text-zinc-300 font-semibold">
-                    {activeMatch.p2}
-                  </span>{" "}
+                  <strong className="text-zinc-300">
+                    {activeMatch.p2 || "Player 2"}
+                  </strong>{" "}
                   {t.testChatEnd}
                 </p>
               )}
