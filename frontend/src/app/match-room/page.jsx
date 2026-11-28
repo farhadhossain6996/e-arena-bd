@@ -23,6 +23,11 @@ import {
   Sparkles,
   Plus,
   Minus,
+  CornerDownRight,
+  CornerUpLeft,
+  Play,
+  CheckCircle2,
+  Radio,
 } from "lucide-react";
 
 const PLATFORM_FEE_RATE = 0.15;
@@ -35,22 +40,26 @@ const COPY = {
     title: "Match Room",
     subtitle:
       "1. Get or set room & chat · 2. Submit score & proof · 3. Claim rewards",
-    steps: [
-      "1. Room & Chat",
-      "2. Score & Proof",
-      "3. Claim Rewards",
-    ],
+    steps: ["1. Room & Chat", "2. Score & Proof", "3. Claim Rewards"],
     worldCup: "World Cup",
     rewards: "Rewards",
     switchLabel: "Your Active Rooms (Click to switch)",
+    lobbySetupTitle: "MATCH LOBBY & ROOM SETUP",
+    youTag: "YOU",
     roomHost: "Room Host",
     hostPrefix: "Host",
-    copyCode: "Copy Code",
+    roomIdLabel: "ACTIVE ROOM ID",
+    copyRoomId: "Copy Room ID",
     copied: "Copied",
+    syncedBadge: "SYNCED · READY IN eFOOTBALL",
     roomPlaceholder: "Enter eFootball Room Code",
     saveCode: "Save Code",
+    gameStartedBtn: "Game Started",
+    matchLiveTag: "MATCH LIVE · GAME STARTED",
+    codeBadgeLabel: "ROOM CODE",
     roomCodeBy: "Room Code by",
     waitingHost: "Waiting for host...",
+    rulesLabel: "Match Rules",
     submitTitle: "Submit Final Score & Proof",
     submitDesc:
       "Enter final goals and attach a match result screenshot once the match ends.",
@@ -61,7 +70,9 @@ const COPY = {
     uploadPrompt: "Upload result screenshot (Optional in demo)",
     browse: "Browse",
     submitBtn: "Submit Match Result",
-    oppChatTitle: "Opponent Match Chat",
+    acceptResultBtn: "Accept & Confirm",
+    disputeProofBtn: "Dispute / Upload Proof",
+    oppChatTitle: "Private Match Chat",
     liveChatBadge: "Live Room",
     quickReplies: ["Room ready!", "Joining in 1m", "GG well played!"],
     emptyChat: "Start chatting with your matched opponent here.",
@@ -91,22 +102,26 @@ const COPY = {
     title: "ম্যাচ রুম",
     subtitle:
       "১. রুম কোড নিন/দিন ও চ্যাট করুন · ২. স্কোর ও স্ক্রিনশট দিন · ৩. পুরস্কার নিন",
-    steps: [
-      "১. রুম ও চ্যাট",
-      "২. স্কোর ও প্রমাণ",
-      "৩. পুরস্কার নিন",
-    ],
+    steps: ["১. রুম ও চ্যাট", "২. স্কোর ও প্রমাণ", "৩. পুরস্কার নিন"],
     worldCup: "ওয়ার্ল্ড কাপ",
     rewards: "রিওয়ার্ডস",
     switchLabel: "আপনার অ্যাক্টিভ রুমসমূহ (সুইচ করতে ক্লিক করুন)",
+    lobbySetupTitle: "ম্যাচ লবি ও রুম সেটআপ",
+    youTag: "আপনি",
     roomHost: "রুম হোস্ট",
     hostPrefix: "হোস্ট",
-    copyCode: "কোড কপি",
+    roomIdLabel: "অ্যাক্টিভ রুম আইডি",
+    copyRoomId: "রুম আইডি কপি",
     copied: "কপি হয়েছে",
+    syncedBadge: "সিঙ্কড · eFOOTBALL-এ যুক্ত হোন",
     roomPlaceholder: "eFootball রুম কোড লিখুন",
     saveCode: "কোড সেভ করুন",
+    gameStartedBtn: "গেম শুরু হয়েছে",
+    matchLiveTag: "ম্যাচ লাইভ · গেম শুরু হয়েছে",
+    codeBadgeLabel: "রুম কোড",
     roomCodeBy: "রুম কোড দিয়েছেন",
     waitingHost: "হোস্টের কোডের অপেক্ষায়...",
+    rulesLabel: "ম্যাচের নিয়মাবলি",
     submitTitle: "ফাইনাল স্কোর ও স্ক্রিনশট জমা দিন",
     submitDesc:
       "ম্যাচ শেষ হলে ফাইনাল গোল সংখ্যা লিখুন এবং ম্যাচ রেজাল্টের স্ক্রিনশট যুক্ত করুন।",
@@ -117,7 +132,9 @@ const COPY = {
     uploadPrompt: "রেজাল্ট স্ক্রিনশট আপলোড করুন (ডেমোতে ঐচ্ছিক)",
     browse: "ফাইল বাছুন",
     submitBtn: "ম্যাচ রেজাল্ট জমা দিন",
-    oppChatTitle: "প্রতিপক্ষের সাথে ম্যাচ চ্যাট",
+    acceptResultBtn: "রেজাল্ট নিশ্চিত করুন",
+    disputeProofBtn: "ডিসপিউট / প্রমাণ দিন",
+    oppChatTitle: "প্রাইভেট ম্যাচ চ্যাট",
     liveChatBadge: "লাইভ রুম",
     quickReplies: ["রুম রেডি!", "১ মিনিটে ঢুকছি", "দারুণ খেলেছ!"],
     emptyChat: "আপনার প্রতিপক্ষের সাথে এখানে চ্যাট শুরু করুন।",
@@ -347,6 +364,7 @@ export default function MatchRoomPage() {
   const [statusNotice, setStatusNotice] = useState("");
   const [disputeOpen, setDisputeOpen] = useState(false);
   const [disputeReason, setDisputeReason] = useState("");
+  const [resultConfirmed, setResultConfirmed] = useState(false);
 
   const [chatsByRoom, setChatsByRoom] = useState(INITIAL_CHATS);
   const [chatInput, setChatInput] = useState("");
@@ -383,6 +401,7 @@ export default function MatchRoomPage() {
     setRoomCodeInput(room.roomCode);
     setMyScore("");
     setOppScore("");
+    setResultConfirmed(false);
     clearProof();
     setStatusNotice("");
     setDisputeOpen(false);
@@ -397,6 +416,33 @@ export default function MatchRoomPage() {
     setTimeout(() => setCopied(false), 1500);
   };
 
+  const pushGameStartedAlert = (codeToShare) => {
+    const cleanCode = (codeToShare || activeRoom.roomCode || "")
+      .trim()
+      .toUpperCase();
+    if (!cleanCode) return;
+
+    const alertText =
+      lang === "bn"
+        ? `${currentUser} ম্যাচ শুরু করেছেন! এখনই eFootball-এ রুম কোড ${cleanCode} দিয়ে জয়েন করুন।`
+        : `${currentUser} started the match! Join in eFootball now with Room Code ${cleanCode}.`;
+
+    setChatsByRoom((prev) => ({
+      ...prev,
+      [activeRoom.id]: [
+        ...(prev[activeRoom.id] || []),
+        {
+          id: `kickoff-${Date.now()}`,
+          sender: "System",
+          type: "kickoff",
+          roomCode: cleanCode,
+          text: alertText,
+          time: t.justNow,
+        },
+      ],
+    }));
+  };
+
   const handleUpdateRoomCode = (e) => {
     e.preventDefault();
     if (!isHost) return;
@@ -404,30 +450,50 @@ export default function MatchRoomPage() {
     if (!clean) return;
 
     setRooms((prev) =>
-      prev.map((r) => (r.id === activeRoom.id ? { ...r, roomCode: clean } : r))
+      prev.map((r) =>
+        r.id === activeRoom.id
+          ? {
+              ...r,
+              roomCode: clean,
+              status: { en: "In Match", bn: "ম্যাচ চলছে" },
+            }
+          : r
+      )
     );
     setRoomCodeInput(clean);
+    pushGameStartedAlert(clean);
     setStatusNotice(
       lang === "bn"
-        ? `রুম কোড "${clean}" সেভ এবং প্রতিপক্ষের সাথে শেয়ার করা হয়েছে।`
-        : `Room code "${clean}" saved and shared with opponent.`
+        ? `রুম কোড "${clean}" সেভ হয়েছে এবং গেম শুরু হওয়ার অ্যালার্ট প্রতিপক্ষের চ্যাটে পাঠানো হয়েছে।`
+        : `Room code "${clean}" saved and game-started alert sent to opponent chat.`
     );
+  };
 
-    setChatsByRoom((prev) => ({
-      ...prev,
-      [activeRoom.id]: [
-        ...(prev[activeRoom.id] || []),
-        {
-          id: `sys-${Date.now()}`,
-          sender: "System",
-          text:
-            lang === "bn"
-              ? `${currentUser} রুম আইডি "${clean}" আপডেট করেছেন।`
-              : `${currentUser} updated Room ID to ${clean}.`,
-          time: t.justNow,
-        },
-      ],
-    }));
+  const handleGameStartedClick = () => {
+    if (!isHost) return;
+    const clean = (roomCodeInput || activeRoom.roomCode || "")
+      .trim()
+      .toUpperCase();
+    if (!clean) return;
+
+    setRooms((prev) =>
+      prev.map((r) =>
+        r.id === activeRoom.id
+          ? {
+              ...r,
+              roomCode: clean,
+              status: { en: "In Match", bn: "ম্যাচ চলছে" },
+            }
+          : r
+      )
+    );
+    setRoomCodeInput(clean);
+    pushGameStartedAlert(clean);
+    setStatusNotice(
+      lang === "bn"
+        ? `"গেম শুরু হয়েছে" অ্যালার্ট চ্যাটে পাঠানো হয়েছে (${clean})।`
+        : `"Game Started" alert sent to chat (${clean}).`
+    );
   };
 
   const appendChatMessage = (text) => {
@@ -480,6 +546,7 @@ export default function MatchRoomPage() {
           ? `${activeRoom.playerB} won (${a}-${b})`
           : `Draw (${a}-${b})`;
 
+    setResultConfirmed(true);
     setRooms((prev) =>
       prev.map((r) =>
         r.id === activeRoom.id
@@ -497,6 +564,15 @@ export default function MatchRoomPage() {
       lang === "bn"
         ? `রেজাল্ট রেকর্ড হয়েছে: ${outcome}। ভেরিফিকেশনের জন্য প্রস্তুত।`
         : `Result recorded: ${outcome}. Ready for verification.`
+    );
+  };
+
+  const handleAcceptOutcome = () => {
+    setResultConfirmed(true);
+    setStatusNotice(
+      lang === "bn"
+        ? "ম্যাচ রেজাল্ট নিশ্চিত করা হয়েছে। রিওয়ার্ডস পেজ থেকে প্রাইজ ক্লেইম করতে পারবেন।"
+        : "Match outcome confirmed. You can now claim rewards from the Rewards tab."
     );
   };
 
@@ -546,6 +622,14 @@ export default function MatchRoomPage() {
         : `${activeRoom.playerB} ${t.winsOutcome} (${numA} - ${numB})`
     : null;
 
+  const isPlayerAYou = activeRoom.playerA.includes(currentUser);
+  const isPlayerBYou = activeRoom.playerB.includes(currentUser);
+  const displayedCode = (
+    isHost ? roomCodeInput || activeRoom.roomCode : activeRoom.roomCode
+  )
+    .trim()
+    .toUpperCase();
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 bg-[#09090b] text-zinc-100 overflow-x-clip">
       {/* Top Back Bar */}
@@ -568,10 +652,10 @@ export default function MatchRoomPage() {
       </div>
 
       {/* Hero Header Banner */}
-      <div className="relative overflow-hidden rounded-2xl border border-emerald-500/20 bg-gradient-to-r from-[#0b1712] via-[#0c0e0d] to-[#0a0c0b] p-5 sm:p-6 mb-6">
+      <div className="relative overflow-hidden rounded-2xl border border-emerald-500/25 bg-gradient-to-r from-[#0b1914] via-[#0c0e0d] to-[#0a0c0b] p-5 sm:p-6 mb-6">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-14 -top-14 h-52 w-72 rounded-full bg-emerald-500/12 blur-3xl"
+          className="pointer-events-none absolute -right-14 -top-14 h-52 w-72 rounded-full bg-emerald-500/15 blur-3xl"
         />
 
         <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
@@ -583,7 +667,9 @@ export default function MatchRoomPage() {
             <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
               {t.title}
             </h1>
-            <p className="mt-1 text-xs sm:text-sm text-zinc-400">{t.subtitle}</p>
+            <p className="mt-1 text-xs sm:text-sm text-zinc-400">
+              {t.subtitle}
+            </p>
 
             {/* Step Pills */}
             <div className="mt-3.5 flex flex-wrap items-center gap-2">
@@ -679,88 +765,168 @@ export default function MatchRoomPage() {
       <div className="grid gap-5 sm:gap-6 lg:grid-cols-12 items-start">
         {/* Left 7 Cols */}
         <div className="min-w-0 lg:col-span-7 space-y-5 sm:space-y-6">
-          {/* Room Code Card */}
-          <div className="rounded-2xl border border-zinc-800/90 bg-[#0c0e0d] p-4 sm:p-6 hover:border-zinc-700/90 transition">
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-400">
-                    <Clock className="h-3 w-3 shrink-0" />
-                    <span>{getText(activeRoom.status)}</span>
-                  </span>
-                  <span className="rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-0.5 text-[11px] font-medium text-zinc-300">
-                    {getText(activeRoom.badgeText)}
-                  </span>
-                  <span className="inline-flex items-center gap-1 rounded-md border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-bold text-cyan-300">
-                    <KeyRound className="h-3 w-3" />
-                    {isHost
-                      ? t.roomHost
-                      : `${t.hostPrefix}: ${activeRoom.hostPlayer}`}
-                  </span>
-                </div>
-
-                <h2 className="mt-2.5 text-base sm:text-lg font-extrabold text-white break-words">
-                  {activeRoom.playerA}{" "}
-                  <span className="mx-1 text-xs font-bold text-emerald-400">
-                    VS
-                  </span>{" "}
-                  {activeRoom.playerB}
-                </h2>
-                <p className="text-xs text-zinc-400 mt-0.5">
-                  {getText(activeRoom.stageText)}
-                </p>
+          {/* Match Lobby & Room Setup Card (Emerald Theme + Lobby VS & Room ID Sync) */}
+          <div className="relative overflow-hidden rounded-2xl border border-emerald-500/30 bg-gradient-to-b from-[#0d1814] via-[#0c0e0d] to-[#0a0c0b] p-4 sm:p-6 shadow-[0_0_32px_rgba(16,185,129,0.08)]">
+            {/* Top Bar: Lobby Setup & Badges */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-zinc-800/80">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-bold text-emerald-400">
+                  <Clock className="h-3 w-3 shrink-0" />
+                  <span>{getText(activeRoom.status)}</span>
+                </span>
+                <span className="text-[11px] font-extrabold tracking-wider text-zinc-300 uppercase">
+                  {t.lobbySetupTitle}
+                </span>
               </div>
 
-              <button
-                type="button"
-                onClick={handleCopyCode}
-                className={`self-start inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
-                  copied
-                    ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
-                    : "border-zinc-700 bg-zinc-900 text-zinc-200 hover:border-emerald-500/40 hover:text-emerald-400"
-                }`}
-              >
-                {copied ? (
-                  <Check className="h-3.5 w-3.5 text-emerald-400" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" />
-                )}
-                <span>{copied ? t.copied : t.copyCode}</span>
-              </button>
+              <div className="flex items-center gap-1.5">
+                <span className="rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-0.5 text-[11px] font-medium text-zinc-300">
+                  {getText(activeRoom.badgeText)}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-950/60 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                  <KeyRound className="h-3 w-3" />
+                  {isHost
+                    ? t.roomHost
+                    : `${t.hostPrefix}: ${activeRoom.hostPlayer}`}
+                </span>
+              </div>
             </div>
 
-            {isHost ? (
-              <form
-                onSubmit={handleUpdateRoomCode}
-                className="flex flex-col sm:flex-row gap-2.5"
-              >
-                <input
-                  type="text"
-                  value={roomCodeInput}
-                  onChange={(e) => setRoomCodeInput(e.target.value)}
-                  placeholder={t.roomPlaceholder}
-                  className="min-w-0 flex-1 rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 sm:px-4 py-2.5 text-sm font-mono font-bold tracking-wider text-emerald-400 focus:border-emerald-500 focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  className="w-full sm:w-auto rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-bold text-zinc-950 hover:bg-emerald-400 transition shrink-0"
-                >
-                  {t.saveCode}
-                </button>
-              </form>
-            ) : (
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-950 px-4 py-3">
-                <div>
-                  <span className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
-                    {t.roomCodeBy} {activeRoom.hostPlayer}
-                  </span>
-                  <span className="font-mono text-sm sm:text-base font-bold tracking-wider text-emerald-400">
-                    {activeRoom.roomCode || t.waitingHost}
-                  </span>
-                </div>
-              </div>
-            )}
+            <p className="mt-2 text-xs text-zinc-400">
+              {getText(activeRoom.stageText)}
+            </p>
 
+            {/* VS Matchup Strip */}
+            <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4 rounded-xl border border-emerald-500/20 bg-zinc-950/90 p-3.5 sm:p-4">
+              <div className="flex flex-col items-center text-center min-w-0">
+                <span className="text-sm sm:text-base font-extrabold text-white truncate max-w-full">
+                  {activeRoom.playerA}
+                </span>
+                <span className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                  {activeRoom.hostPlayer === activeRoom.playerA
+                    ? t.roomHost
+                    : "Player 1"}
+                </span>
+                {isPlayerAYou && (
+                  <span className="mt-1 rounded bg-emerald-500/20 px-2 py-0.5 text-[9px] font-extrabold tracking-wider text-emerald-300 uppercase">
+                    {t.youTag}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-emerald-400/40 bg-emerald-500/15 text-xs font-black text-emerald-300 shadow-[0_0_16px_rgba(16,185,129,0.2)]">
+                VS
+              </div>
+
+              <div className="flex flex-col items-center text-center min-w-0">
+                <span className="text-sm sm:text-base font-extrabold text-white truncate max-w-full">
+                  {activeRoom.playerB}
+                </span>
+                <span className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                  {activeRoom.hostPlayer === activeRoom.playerB
+                    ? t.roomHost
+                    : "Player 2"}
+                </span>
+                {isPlayerBYou && (
+                  <span className="mt-1 rounded bg-emerald-500/20 px-2 py-0.5 text-[9px] font-extrabold tracking-wider text-emerald-300 uppercase">
+                    {t.youTag}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Room ID & Sync Panel */}
+            <div className="mt-4 rounded-xl border border-emerald-500/25 bg-zinc-950/95 p-3.5 sm:p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[10px] font-extrabold tracking-widest text-emerald-400 uppercase">
+                  {t.roomIdLabel}
+                </span>
+
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/30 bg-emerald-950/70 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                  <Radio className="h-3 w-3 text-emerald-400" />
+                  <span>{t.syncedBadge}</span>
+                </span>
+              </div>
+
+              {isHost ? (
+                <form
+                  onSubmit={handleUpdateRoomCode}
+                  className="flex flex-col sm:flex-row gap-2"
+                >
+                  <input
+                    type="text"
+                    value={roomCodeInput}
+                    onChange={(e) => setRoomCodeInput(e.target.value)}
+                    placeholder={t.roomPlaceholder}
+                    className="min-w-0 flex-1 rounded-xl border border-zinc-800 bg-[#090b0a] px-3.5 py-2.5 text-sm font-mono font-bold tracking-wider text-emerald-400 focus:border-emerald-500 focus:outline-none"
+                  />
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={handleCopyCode}
+                      className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-bold transition whitespace-nowrap ${
+                        copied
+                          ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
+                          : "border-zinc-700 bg-zinc-900 text-zinc-200 hover:border-emerald-500/40 hover:text-emerald-400"
+                      }`}
+                    >
+                      {copied ? (
+                        <Check className="h-3.5 w-3.5 text-emerald-400" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                      <span>{copied ? t.copied : t.copyRoomId}</span>
+                    </button>
+
+                    <button
+                      type="submit"
+                      className="rounded-xl bg-emerald-500 px-3.5 py-2.5 text-xs font-extrabold text-zinc-950 hover:bg-emerald-400 transition whitespace-nowrap"
+                    >
+                      {t.saveCode}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleGameStartedClick}
+                      className="inline-flex items-center justify-center gap-1 rounded-xl border border-emerald-400/45 bg-emerald-500/15 px-3 py-2.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500 hover:text-zinc-950 transition whitespace-nowrap"
+                    >
+                      <Play className="h-3.5 w-3.5" />
+                      <span>{t.gameStartedBtn}</span>
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-[#090b0a] px-3.5 py-2.5">
+                  <div>
+                    <span className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                      {t.roomCodeBy} {activeRoom.hostPlayer}
+                    </span>
+                    <span className="font-mono text-sm sm:text-base font-bold tracking-wider text-emerald-400">
+                      {displayedCode || t.waitingHost}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleCopyCode}
+                    className={`self-start sm:self-center inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
+                      copied
+                        ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
+                        : "border-zinc-700 bg-zinc-900 text-zinc-200 hover:border-emerald-500/40 hover:text-emerald-400"
+                    }`}
+                  >
+                    {copied ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-400" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
+                    <span>{copied ? t.copied : t.copyRoomId}</span>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Rules Chips */}
             <div className="mt-4 flex flex-wrap gap-1.5">
               {activeRules.map((rule) => (
                 <span
@@ -773,12 +939,14 @@ export default function MatchRoomPage() {
             </div>
           </div>
 
-          {/* Score & Screenshot Proof */}
+          {/* Score & Screenshot Proof + Action Bar */}
           <div className="rounded-2xl border border-zinc-800/90 bg-[#0c0e0d] p-4 sm:p-6 hover:border-zinc-700/90 transition">
             <h3 className="text-base font-extrabold text-white mb-1">
               {t.submitTitle}
             </h3>
-            <p className="text-xs text-zinc-400 mb-4 sm:mb-5">{t.submitDesc}</p>
+            <p className="text-xs text-zinc-400 mb-4 sm:mb-5">
+              {t.submitDesc}
+            </p>
 
             <form onSubmit={handleSubmitResult} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
@@ -916,18 +1084,55 @@ export default function MatchRoomPage() {
               >
                 {t.submitBtn}
               </button>
+
+              {/* Quick Confirm / Dispute Bar */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={handleAcceptOutcome}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-950/45 py-2.5 px-3 text-xs font-bold text-emerald-300 hover:bg-emerald-500 hover:text-zinc-950 transition"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                  <span>{t.acceptResultBtn}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setDisputeOpen(true)}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-950 py-2.5 px-3 text-xs font-bold text-zinc-300 hover:border-emerald-500/40 hover:text-emerald-300 transition"
+                >
+                  <AlertTriangle className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                  <span>{t.disputeProofBtn}</span>
+                </button>
+              </div>
+
+              {resultConfirmed && (
+                <div className="flex items-center justify-between rounded-xl border border-emerald-500/35 bg-emerald-950/50 px-3.5 py-2 text-xs text-emerald-200">
+                  <span>
+                    {lang === "bn"
+                      ? "রেজাল্ট লক ও ভেরিফিকেশনের জন্য প্রস্তুত।"
+                      : "Result locked and ready for payout."}
+                  </span>
+                  <Link
+                    href="/rewards"
+                    className="font-extrabold text-emerald-300 hover:underline"
+                  >
+                    {t.rewards} →
+                  </Link>
+                </div>
+              )}
             </form>
           </div>
         </div>
 
         {/* Right 5 Cols */}
         <div className="min-w-0 lg:col-span-5 space-y-5 sm:space-y-6">
-          {/* Enhanced Attractive Opponent Match Chat Box */}
-          <div className="relative overflow-hidden rounded-2xl border border-cyan-500/25 bg-gradient-to-b from-[#0b1518] via-[#0c0e0d] to-[#0b0d0c] p-4 sm:p-6 space-y-3.5 shadow-[0_0_28px_rgba(34,211,238,0.05)]">
+          {/* Chat Box with Auto Game-Start / Sync Alert */}
+          <div className="relative overflow-hidden rounded-2xl border border-emerald-500/25 bg-gradient-to-b from-[#0c1713] via-[#0c0e0d] to-[#0b0d0c] p-4 sm:p-6 space-y-3.5 shadow-[0_0_28px_rgba(16,185,129,0.06)]">
             <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-zinc-800/80">
-              <div className="flex items-center gap-2 text-cyan-300 text-xs font-extrabold uppercase tracking-wider">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-cyan-400/30 bg-cyan-500/10">
-                  <MessageSquare className="h-3.5 w-3.5 text-cyan-300 shrink-0" />
+              <div className="flex items-center gap-2 text-emerald-300 text-xs font-extrabold uppercase tracking-wider">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-emerald-400/30 bg-emerald-500/10">
+                  <MessageSquare className="h-3.5 w-3.5 text-emerald-300 shrink-0" />
                 </span>
                 <span>{t.oppChatTitle}</span>
               </div>
@@ -942,25 +1147,57 @@ export default function MatchRoomPage() {
               <span className="truncate font-medium text-zinc-300">
                 {activeRoom.playerA} ↔ {activeRoom.playerB}
               </span>
-              <span className="font-mono text-[10px] text-cyan-300/80">
+              <span className="font-mono text-[10px] text-emerald-300/85">
                 {roomMessages.length} msgs
               </span>
             </div>
 
-            {/* Chat Stream with Bubble Arrow / Tail */}
+            {/* Chat Stream */}
             <div
               ref={chatScrollRef}
               className="h-52 overflow-y-auto rounded-xl border border-zinc-800/90 bg-[#070909] p-3.5 space-y-3 scroll-smooth"
             >
               {roomMessages.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center text-center text-zinc-500">
-                  <MessageSquare className="h-6 w-6 mb-1.5 text-cyan-400/50" />
+                  <MessageSquare className="h-6 w-6 mb-1.5 text-emerald-400/50" />
                   <p className="text-xs">{t.emptyChat}</p>
                 </div>
               ) : (
                 roomMessages.map((msg) => {
                   const isMine = msg.sender === currentUser;
                   const isSystem = msg.sender === "System";
+
+                  if (isSystem && msg.type === "kickoff") {
+                    return (
+                      <div
+                        key={msg.id}
+                        className="rounded-xl border border-emerald-400/45 bg-gradient-to-r from-emerald-950/90 via-emerald-900/40 to-zinc-950 p-3 text-left shadow-[0_0_20px_rgba(16,185,129,0.14)]"
+                      >
+                        <div className="flex items-center justify-between gap-2 text-[10px] font-extrabold uppercase tracking-wider text-emerald-300 mb-1">
+                          <span className="inline-flex items-center gap-1.5">
+                            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
+                            <span>{t.matchLiveTag}</span>
+                          </span>
+                          <span className="text-zinc-400 font-normal">
+                            {msg.time}
+                          </span>
+                        </div>
+                        <p className="text-xs font-semibold text-white leading-relaxed">
+                          {msg.text}
+                        </p>
+                        {msg.roomCode && (
+                          <div className="mt-2 inline-flex items-center gap-2 rounded-lg border border-emerald-500/35 bg-zinc-950/95 px-2.5 py-1">
+                            <span className="text-[10px] text-zinc-400">
+                              {t.codeBadgeLabel}:
+                            </span>
+                            <span className="font-mono text-xs font-extrabold text-emerald-400">
+                              {msg.roomCode}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  }
 
                   if (isSystem) {
                     return (
@@ -977,31 +1214,25 @@ export default function MatchRoomPage() {
                   return (
                     <div
                       key={msg.id}
-                      className={`flex flex-col ${
-                        isMine ? "items-end" : "items-start"
+                      className={`flex items-start gap-1.5 ${
+                        isMine ? "justify-end" : "justify-start"
                       }`}
                     >
+                      {!isMine && (
+                        <CornerDownRight className="mt-2 h-3.5 w-3.5 shrink-0 text-emerald-400/75" />
+                      )}
+
                       <div
-                        className={`relative max-w-[85%] rounded-2xl px-3.5 py-2 text-xs shadow-sm ${
+                        className={`relative max-w-[82%] rounded-2xl px-3.5 py-2 text-xs shadow-sm ${
                           isMine
-                            ? "rounded-tr-sm border border-cyan-400/35 bg-gradient-to-br from-cyan-500/20 to-emerald-500/15 text-cyan-50"
+                            ? "rounded-tr-sm border border-emerald-400/35 bg-gradient-to-br from-emerald-500/20 to-emerald-900/20 text-emerald-50"
                             : "rounded-tl-sm border border-zinc-800 bg-zinc-900/95 text-zinc-200"
                         }`}
                       >
-                        {/* Bubble Directional Arrow */}
-                        <span
-                          aria-hidden="true"
-                          className={`hidden sm:block absolute top-2.5 h-2 w-2 rotate-45 ${
-                            isMine
-                              ? "-right-1 border-r border-t border-cyan-400/35 bg-[#0e2226]"
-                              : "-left-1 border-b border-l border-zinc-800 bg-zinc-900"
-                          }`}
-                        />
-
                         <div className="flex items-center justify-between gap-3 text-[10px] mb-1">
                           <span
                             className={`font-bold ${
-                              isMine ? "text-cyan-300" : "text-amber-300/90"
+                              isMine ? "text-emerald-300" : "text-zinc-300"
                             }`}
                           >
                             {msg.sender}
@@ -1014,6 +1245,10 @@ export default function MatchRoomPage() {
                           {msg.text}
                         </p>
                       </div>
+
+                      {isMine && (
+                        <CornerUpLeft className="mt-2 h-3.5 w-3.5 shrink-0 text-emerald-400/75" />
+                      )}
                     </div>
                   );
                 })
@@ -1027,9 +1262,10 @@ export default function MatchRoomPage() {
                   key={chip}
                   type="button"
                   onClick={() => appendChatMessage(chip)}
-                  className="rounded-full border border-cyan-500/25 bg-cyan-950/35 px-3 py-1 text-[11px] font-semibold text-cyan-200 hover:border-cyan-400/55 hover:bg-cyan-500/20 hover:text-white transition"
+                  className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-950/35 px-3 py-1 text-[11px] font-semibold text-emerald-200 hover:border-emerald-400/55 hover:bg-emerald-500/20 hover:text-white transition"
                 >
-                  {chip}
+                  <span>{chip}</span>
+                  <ArrowRight className="h-2.5 w-2.5 opacity-75" />
                 </button>
               ))}
             </div>
@@ -1041,11 +1277,11 @@ export default function MatchRoomPage() {
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
                 placeholder={t.msgPlaceholder}
-                className="min-w-0 flex-1 rounded-xl border border-zinc-800 bg-zinc-950/95 px-3.5 py-2.5 text-xs text-white placeholder:text-zinc-500 focus:border-cyan-400 focus:outline-none transition"
+                className="min-w-0 flex-1 rounded-xl border border-zinc-800 bg-zinc-950/95 px-3.5 py-2.5 text-xs text-white placeholder:text-zinc-500 focus:border-emerald-400 focus:outline-none transition"
               />
               <button
                 type="submit"
-                className="group/send inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-cyan-400 px-4 py-2.5 text-xs font-extrabold text-zinc-950 shadow-[0_0_16px_rgba(34,211,238,0.22)] hover:bg-cyan-300 active:scale-[0.98] transition"
+                className="group/send inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-extrabold text-zinc-950 shadow-[0_0_16px_rgba(16,185,129,0.22)] hover:bg-emerald-400 active:scale-[0.98] transition"
               >
                 <span>{t.send}</span>
                 <Send className="h-3.5 w-3.5 transition-transform group-hover/send:translate-x-0.5" />
@@ -1081,10 +1317,10 @@ export default function MatchRoomPage() {
               </div>
               <div className="flex items-center justify-between gap-2 text-[11px]">
                 <span className="inline-flex items-center gap-1 text-zinc-400">
-                  <Percent className="h-3 w-3 text-amber-400" />
+                  <Percent className="h-3 w-3 text-emerald-400" />
                   {t.platformFee}
                 </span>
-                <span className="font-mono font-semibold text-amber-400">
+                <span className="font-mono font-semibold text-zinc-300">
                   {platformFee}.00 {t.currency}
                 </span>
               </div>
@@ -1106,7 +1342,7 @@ export default function MatchRoomPage() {
           {/* Dispute Box */}
           <div className="rounded-2xl border border-zinc-800/90 bg-[#0c0e0d] p-4 sm:p-6 hover:border-zinc-700/90 transition">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-amber-400 text-xs font-bold">
+              <div className="flex items-center gap-2 text-emerald-400 text-xs font-bold">
                 <AlertTriangle className="h-4 w-4 shrink-0" />
                 <span>{t.disputeTitle}</span>
               </div>
@@ -1127,11 +1363,11 @@ export default function MatchRoomPage() {
                   value={disputeReason}
                   onChange={(e) => setDisputeReason(e.target.value)}
                   placeholder={t.disputePlaceholder}
-                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 p-3 text-xs text-white placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none"
+                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 p-3 text-xs text-white placeholder:text-zinc-500 focus:border-emerald-400 focus:outline-none"
                 />
                 <button
                   type="submit"
-                  className="w-full rounded-xl border border-amber-500/40 bg-amber-500/10 py-2 text-xs font-bold text-amber-300 hover:bg-amber-500 hover:text-zinc-950 transition"
+                  className="w-full rounded-xl border border-emerald-500/40 bg-emerald-500/15 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500 hover:text-zinc-950 transition"
                 >
                   {t.disputeBtn}
                 </button>
