@@ -67,11 +67,13 @@ const COPY = {
     syncedReady: "SYNCED · READY IN eFOOTBALL",
     copyRoomId: "Copy ID",
     saveAndStart: "Save & Start",
-    matchLiveTag: "GAME STARTED · AUTO ALERT FOR 2ND PLAYER",
-    forOpponentLabel: "2ND PLAYER",
+    startGameBtn: "Start Game",
+    gameStartedBtn: "Signal Sent",
+    matchLiveTag: "SIGNAL SENT · GAME STARTED",
+    forOpponentLabel: "OPPONENT",
     copied: "Copied",
     hostRole: "Room Host",
-    oppRole: "2nd Player",
+    oppRole: "Opponent",
     freeSlot: "Free",
     openSlot: "Open Slot",
     youTag: "You",
@@ -81,7 +83,7 @@ const COPY = {
     pendingBadge: "Pending",
     roomCodePlaceholder: "e.g. EFB-482910",
     roomCodeHint:
-      "Enter Room ID & click Save & Start — an instant start alert is sent to the 2nd player in chat.",
+      "Enter Room ID & click Save & Start — or tap Start Game below to send an instant chat signal.",
     waitingHostRoom: "Waiting for host to create & submit the Room ID...",
     noMessages: "No messages yet. Host will share Room ID & start alert here.",
     typeMessage: "Type a message to your opponent...",
@@ -130,11 +132,13 @@ const COPY = {
     syncedReady: "সিঙ্কড · eFOOTBALL-এ যুক্ত হোন",
     copyRoomId: "আইডি কপি",
     saveAndStart: "সেভ ও শুরু করুন",
-    matchLiveTag: "গেম শুরু হয়েছে · ২য় প্লেয়ারের জন্য অটো মেসেজ",
-    forOpponentLabel: "২য় প্লেয়ার",
+    startGameBtn: "Start Game",
+    gameStartedBtn: "সিগন্যাল গেছে",
+    matchLiveTag: "সিগন্যাল পাঠানো হয়েছে · গেম শুরু",
+    forOpponentLabel: "প্রতিপক্ষ",
     copied: "কপি হয়েছে",
     hostRole: "রুম হোস্ট",
-    oppRole: "২য় প্লেয়ার",
+    oppRole: "প্রতিপক্ষ",
     freeSlot: "খালি",
     openSlot: "খালি স্লট",
     youTag: "আপনি",
@@ -144,7 +148,7 @@ const COPY = {
     pendingBadge: "অপেক্ষমান",
     roomCodePlaceholder: "যেমন: EFB-482910",
     roomCodeHint:
-      "রুম আইডি লিখে Save & Start চাপলে চ্যাটে ২য় প্লেয়ারের কাছে সাথে সাথে গেম শুরুর অ্যালার্ট যাবে।",
+      "রুম আইডি লিখে Save & Start চাপুন—অথবা নিচে Start Game চাপলে চ্যাটে সাথে সাথে সিগন্যাল যাবে।",
     waitingHostRoom: "হোস্ট রুম আইডি তৈরি ও জমা দেওয়ার অপেক্ষায়...",
     noMessages: "এখনো কোনো মেসেজ নেই। হোস্ট রুম আইডি দিলে এখানে অ্যালার্ট আসবে।",
     typeMessage: "প্রতিপক্ষকে মেসেজ লিখুন...",
@@ -332,6 +336,7 @@ export default function WorldCupPage() {
   const [roomCodeDraft, setRoomCodeDraft] = useState("");
   const [copiedCode, setCopiedCode] = useState(false);
   const [hostOverride, setHostOverride] = useState(false);
+  const [startedMatches, setStartedMatches] = useState({});
 
   const [chatsByMatch, setChatsByMatch] = useState({
     "wc-4:r1-m1": [
@@ -491,16 +496,29 @@ export default function WorldCupPage() {
     setSelectedMatchId(preferredMatchId || userMatch?.id || null);
   };
 
-  const sendAutoSecondPlayerAlert = (cleanCode) => {
-    if (!matchKey || !cleanCode) return;
-    const hostName = activeMatch?.p1 || currentUser;
-    const secondPlayer = activeMatch?.p2 || t.oppRole;
+  const pushStartSignalToChat = (customCode = "") => {
+    if (!matchKey) return;
+    const initiator = hostOverride
+      ? activeMatch?.p1 || currentUser
+      : currentUser;
+    const secondPlayer =
+      initiator === activeMatch?.p1
+        ? activeMatch?.p2 || t.oppRole
+        : activeMatch?.p1 || t.oppRole;
+    const activeCode = (customCode || roomCodesByMatch[matchKey] || "")
+      .trim()
+      .toUpperCase();
 
     const alertText =
       lang === "bn"
-        ? `${hostName} রুম আইডি ${cleanCode} সেভ করে গেম শুরু করেছেন! ২য় প্লেয়ার (${secondPlayer}), এখনই eFootball-এ জয়েন করুন।`
-        : `${hostName} saved Room ID ${cleanCode} & started the game! 2nd player (${secondPlayer}), join in eFootball now!`;
+        ? activeCode
+          ? `${initiator} গেম শুরু করার সিগন্যাল পাঠিয়েছেন! রুম কোড: ${activeCode} — ${secondPlayer}, এখনই রুমে জয়েন করুন।`
+          : `${initiator} গেম শুরু করার সিগন্যাল পাঠিয়েছেন! ${secondPlayer}, এখনই ম্যাচের জন্য রেডি হোন।`
+        : activeCode
+          ? `${initiator} sent a Start Game signal! Room ID: ${activeCode} — ${secondPlayer}, join the room now!`
+          : `${initiator} sent a Start Game signal! ${secondPlayer}, get ready for the match now!`;
 
+    setStartedMatches((prev) => ({ ...prev, [matchKey]: true }));
     setChatsByMatch((prev) => ({
       ...prev,
       [matchKey]: [
@@ -509,7 +527,7 @@ export default function WorldCupPage() {
           id: `kickoff-${Date.now()}`,
           sender: "System",
           type: "kickoff",
-          roomCode: cleanCode,
+          roomCode: activeCode,
           opponentName: secondPlayer,
           text: alertText,
           time: lang === "bn" ? "এইমাত্র" : "Just now",
@@ -528,7 +546,7 @@ export default function WorldCupPage() {
 
     setRoomCodesByMatch((prev) => ({ ...prev, [matchKey]: clean }));
     setRoomCodeDraft(clean);
-    sendAutoSecondPlayerAlert(clean);
+    pushStartSignalToChat(clean);
   };
 
   const handleCopyCode = (code) => {
@@ -542,7 +560,9 @@ export default function WorldCupPage() {
     if (!matchKey) return;
     const text = rawText.trim();
     if (!text) return;
-    const senderName = hostOverride ? activeMatch?.p1 || currentUser : currentUser;
+    const senderName = hostOverride
+      ? activeMatch?.p1 || currentUser
+      : currentUser;
     setChatsByMatch((prev) => ({
       ...prev,
       [matchKey]: [
@@ -644,6 +664,7 @@ export default function WorldCupPage() {
   };
 
   const savedRoomCode = matchKey ? roomCodesByMatch[matchKey] || "" : "";
+  const isMatchStarted = matchKey ? Boolean(startedMatches[matchKey]) : false;
   const effectiveCodeForDisplay = (
     isHostInActiveMatch ? roomCodeDraft || savedRoomCode : savedRoomCode
   )
@@ -1252,7 +1273,7 @@ export default function WorldCupPage() {
         </div>
       )}
 
-      {/* User-Friendly Private Match Room & Chat Modal */}
+      {/* Private Match Room & Chat Modal */}
       {roomDrawerTournament && activeMatch && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm px-4">
           <div className="w-full max-w-2xl rounded-2xl border border-emerald-500/30 bg-[#0b0e0d] p-5 sm:p-6 max-h-[90vh] overflow-y-auto space-y-4 shadow-[0_0_40px_rgba(16,185,129,0.12)]">
@@ -1322,7 +1343,7 @@ export default function WorldCupPage() {
               })}
             </div>
 
-            {/* Easy ACTIVE ROOM ID + Save & Start Bar */}
+            {/* ACTIVE ROOM ID + Save & Start Bar */}
             <div className="rounded-2xl border border-emerald-500/30 bg-gradient-to-b from-[#0d1914] to-zinc-950 p-4 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-emerald-400 text-xs font-extrabold uppercase tracking-wider">
@@ -1418,7 +1439,7 @@ export default function WorldCupPage() {
               )}
             </div>
 
-            {/* Private Match Chat with Auto Alert for 2nd Player */}
+            {/* Private Match Chat with Start Game Signal Button */}
             <div className="rounded-2xl border border-zinc-800/90 bg-zinc-950/90 p-4 space-y-3">
               <div className="flex items-center justify-between text-xs font-bold text-emerald-300">
                 <span className="inline-flex items-center gap-1.5">
@@ -1446,7 +1467,7 @@ export default function WorldCupPage() {
                         >
                           <div className="flex items-center justify-between gap-2 text-[10px] font-extrabold uppercase tracking-wider text-emerald-300 mb-1">
                             <span className="inline-flex items-center gap-1.5">
-                              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
+                              <Radio className="h-3.5 w-3.5 text-emerald-400 animate-pulse" />
                               <span>{t.matchLiveTag}</span>
                             </span>
                             <span className="text-zinc-400 font-normal">
@@ -1512,17 +1533,34 @@ export default function WorldCupPage() {
 
               {isParticipantInActiveMatch ? (
                 <>
-                  <div className="flex flex-wrap gap-1.5">
-                    {t.quickReplyOpp.map((chip) => (
-                      <button
-                        key={chip}
-                        type="button"
-                        onClick={() => appendChatText(chip)}
-                        className="rounded-full border border-emerald-500/25 bg-emerald-950/40 px-3 py-1 text-[11px] font-semibold text-emerald-200 hover:border-emerald-400/50 hover:bg-emerald-500/20 transition"
-                      >
-                        {chip}
-                      </button>
-                    ))}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap gap-1.5">
+                      {t.quickReplyOpp.map((chip) => (
+                        <button
+                          key={chip}
+                          type="button"
+                          onClick={() => appendChatText(chip)}
+                          className="rounded-full border border-emerald-500/25 bg-emerald-950/40 px-3 py-1 text-[11px] font-semibold text-emerald-200 hover:border-emerald-400/50 hover:bg-emerald-500/20 transition"
+                        >
+                          {chip}
+                        </button>
+                      ))}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => pushStartSignalToChat(effectiveCodeForDisplay)}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[11px] font-extrabold transition ${
+                        isMatchStarted
+                          ? "border border-emerald-400/50 bg-emerald-950 text-emerald-300"
+                          : "bg-emerald-500 text-zinc-950 shadow-[0_0_14px_rgba(16,185,129,0.28)] hover:bg-emerald-400"
+                      }`}
+                    >
+                      <Play className="h-3 w-3 fill-current" />
+                      <span>
+                        {isMatchStarted ? t.gameStartedBtn : t.startGameBtn}
+                      </span>
+                    </button>
                   </div>
 
                   <form onSubmit={handleSendChat} className="flex gap-2">
